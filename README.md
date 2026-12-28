@@ -21,7 +21,7 @@ Copyright &copy; 2026 JularDepick
 
 ## 许可证
 
-本仓库采用 [Apache-2.0 许可证](./LICENSE) ，在线数据授权沿用 [上游许可证](https://github.com/Chestnuts-Sisyphus/gittok/blob/master/LICENSE) 。
+本仓库采用 [Apache-2.0 许可证](./LICENSE) ，标题含 `merge` 标识的commit、Pages在线数据沿用 [上游许可证](https://github.com/Chestnuts-Sisyphus/gittok/blob/master/LICENSE) 。
 
 ## 相关链接
 

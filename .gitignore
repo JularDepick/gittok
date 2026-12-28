@@ -1,0 +1,24 @@
+# Agent Runtime
+AGENTS.md
+AGENTS.project.md
+.agent/
+.agents/
+version.index.md
+
+# temporary
+temp/
+tmp/
+
+# build & release
+build/
+dist/
+release/
+releases/
+
+# docs for some versions
+v*-*.md
+
+# site dependencies
+site/node_modules/
+site/dist/
+site/*.local

@@ -7,6 +7,7 @@ import {
   Folder,
   Heart,
   Inbox,
+  Settings,
   Star,
   ThumbsUp,
   Trash2,
@@ -18,8 +19,15 @@ import { FeedCardMemo, type OpenCardHandler } from "../../feed/components/FeedCa
 import { FeedVirtualList } from "../../feed/components/FeedVirtualList.tsx";
 import { buildColumnIndex, type FeedCardShape } from "../../feed/model/feed-layout.ts";
 import type { UserBackup } from "../hooks/use-user-backup.ts";
+import type { ResolvedTheme, ThemePreference } from "../../../shared/theme/theme.ts";
 
-export type MeViewKey = "liked" | "collections" | "following";
+export type MeViewKey = "liked" | "collections" | "following" | "settings";
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "跟随系统" },
+  { value: "light", label: "亮色" },
+  { value: "dark", label: "暗色" },
+];
 
 interface MeViewProps {
   meView: MeViewKey;
@@ -44,6 +52,9 @@ interface MeViewProps {
   onCreateCollection: () => void;
   onRemoveFromCollection: (colId: string, repo: string) => void;
   backup: UserBackup;
+  themePreference: ThemePreference;
+  resolvedTheme: ResolvedTheme;
+  onThemeChange: (preference: ThemePreference) => void;
 }
 
 export function MeView({
@@ -69,6 +80,9 @@ export function MeView({
   onCreateCollection,
   onRemoveFromCollection,
   backup,
+  themePreference,
+  resolvedTheme,
+  onThemeChange,
 }: MeViewProps) {
   return (
                   <div className="me-layout">
@@ -107,6 +121,17 @@ export function MeView({
                           </span>
                           <span className="side-text">关注</span>
                         </button>
+                        <button
+                          className={`side-item${meView === "settings" ? " active" : ""}`}
+                          onClick={() => onSelectView("settings")}
+                          aria-label="设置"
+                          title="设置"
+                        >
+                          <span className="side-icon">
+                            <Settings size={18} />
+                          </span>
+                          <span className="side-text">设置</span>
+                        </button>
                       </div>
                     </aside>
                     <div className="me-content feed-content">
@@ -132,6 +157,13 @@ export function MeView({
                         >
                           <Heart size={15} />
                           关注
+                        </button>
+                        <button
+                          className={`me-tab${meView === "settings" ? " active" : ""}`}
+                          onClick={() => onSelectView("settings")}
+                        >
+                          <Settings size={15} />
+                          设置
                         </button>
                       </div>
                       {meView === "liked" && (
@@ -326,6 +358,31 @@ export function MeView({
                       )}
 
                       {/* === P0b 数据备份/恢复工具区 === */}
+                      {meView === "settings" && (
+                        <div className="settings-panel">
+                          <div className="settings-header">
+                            <h2 className="settings-title">主题色</h2>
+                            <p className="settings-hint">
+                              当前生效:{resolvedTheme === "light" ? "亮色" : "暗色"}。跟随系统时会随系统外观自动切换。
+                            </p>
+                          </div>
+                          <div className="theme-options" role="radiogroup" aria-label="主题色">
+                            {THEME_OPTIONS.map((option) => (
+                              <button
+                                key={option.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={themePreference === option.value}
+                                className={`theme-option${themePreference === option.value ? " active" : ""}`}
+                                onClick={() => onThemeChange(option.value)}
+                              >
+                                {option.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="storage-tools">
                         <div className="storage-tools-header">
                           <span className="storage-tools-title">数据备份</span>

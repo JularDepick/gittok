@@ -111,6 +111,185 @@
   --header-h: 60px;
   --header-bg: #16122a;
   --sidebar-inset: 24px;
+  --header-inset-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  --bottom-bar-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --surface-bg: rgba(30, 26, 50, 0.6);
+  --surface-bg-strong: rgba(30, 26, 50, 0.75);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --control-bg: rgba(255, 255, 255, 0.04);
+  --control-bg-hover: rgba(255, 255, 255, 0.08);
+  --input-bg: rgba(28, 25, 41, 0.45);
+  --input-bg-strong: rgba(28, 25, 41, 0.55);
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+  --overlay-bg-soft: rgba(0, 0, 0, 0.55);
+  --drawer-mask-bg: rgba(0, 0, 0, 0.5);
+  --modal-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  --picker-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  --toast-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --card-hover-border: rgba(184, 153, 255, 0.35);
+  --card-hover-ring: rgba(184, 153, 255, 0.25);
+  --drawer-border: rgba(255, 255, 255, 0.08);
+  --folder-remove-bg: rgba(0, 0, 0, 0.6);
+  --avatar-fallback-text: rgba(255, 255, 255, 0.85);
+  --source-trending-bg: rgba(245, 158, 11, 0.12);
+  --source-trending-text: #fbbf24;
+  --source-bigbro-bg: rgba(139, 92, 246, 0.12);
+  --source-bigbro-text: #c4b5fd;
+  --source-search-bg: rgba(59, 130, 246, 0.12);
+  --source-search-text: #93c5fd;
+  --tag-llm-bg: rgba(139, 92, 246, 0.1);
+  --tag-llm-text: #c4b5fd;
+  --tag-github-bg: rgba(59, 130, 246, 0.1);
+  --tag-github-text: #93c5fd;
+  --tag-language-bg: rgba(34, 197, 94, 0.1);
+  --tag-language-text: #86efac;
+  --like-active-bg: rgba(239, 68, 68, 0.15);
+  --bookmark-active-bg: rgba(245, 158, 11, 0.15);
+  --search-focus-ring: rgba(99, 102, 241, 0.15);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-gradient: linear-gradient(180deg, #ffffff 0%, #f7f9fd 45%, #eef2f9 100%);
+  --bg-secondary: rgba(255, 255, 255, 0.72);
+  --glass-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 252, 255, 0.98) 55%, rgba(246, 248, 253, 0.99) 100%);
+  --glass-gradient-hover: linear-gradient(180deg, #ffffff 0%, #fbfcff 55%, #f4f6fd 100%);
+  --detail-card-bg: linear-gradient(180deg, #ffffff 0%, #fcfdff 55%, #f7f9fe 100%);
+  --glass-border: rgba(15, 23, 42, 0.1);
+  --glass-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-highlight-bottom: inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+  --glass-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), 0 12px 32px rgba(15, 23, 42, 0.1);
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --side-group-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 248, 253, 0.98) 100%);
+  --card-bg: rgba(255, 255, 255, 0.86);
+  --card-border: rgba(15, 23, 42, 0.08);
+  --card-border-hover: rgba(15, 23, 42, 0.16);
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #6366f1;
+  --accent-text: #4f46e5;
+  --accent-glow: rgba(99, 102, 241, 0.25);
+  --accent-light: rgba(99, 102, 241, 0.1);
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+  --danger: #dc2626;
+  --success: #16a34a;
+  --warning: #d97706;
+  --border: rgba(15, 23, 42, 0.1);
+  --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+  --scrollbar-thumb-hover: rgba(99, 102, 241, 0.6);
+  --shadow-hover: 0 8px 32px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--card-border-hover), 0 0 24px rgba(99, 102, 241, 0.06);
+  --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--card-border);
+  --header-bg: #ffffff;
+  --header-inset-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+  --bottom-bar-inset-shadow: inset 0 1px 0 rgba(15, 23, 42, 0.06);
+  --surface-bg: rgba(255, 255, 255, 0.85);
+  --surface-bg-strong: rgba(255, 255, 255, 0.95);
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --control-bg: rgba(15, 23, 42, 0.04);
+  --control-bg-hover: rgba(15, 23, 42, 0.07);
+  --input-bg: rgba(255, 255, 255, 0.9);
+  --input-bg-strong: rgba(255, 255, 255, 0.95);
+  --overlay-bg: rgba(15, 23, 42, 0.35);
+  --overlay-bg-soft: rgba(15, 23, 42, 0.25);
+  --drawer-mask-bg: rgba(15, 23, 42, 0.25);
+  --modal-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+  --picker-shadow: 0 16px 48px rgba(15, 23, 42, 0.16);
+  --toast-shadow: 0 6px 24px rgba(15, 23, 42, 0.14);
+  --card-hover-border: rgba(99, 102, 241, 0.35);
+  --card-hover-ring: rgba(99, 102, 241, 0.2);
+  --drawer-border: rgba(15, 23, 42, 0.08);
+  --folder-remove-bg: rgba(255, 255, 255, 0.92);
+  --avatar-fallback-text: rgba(255, 255, 255, 0.95);
+  --source-trending-bg: rgba(245, 158, 11, 0.14);
+  --source-trending-text: #b45309;
+  --source-bigbro-bg: rgba(139, 92, 246, 0.12);
+  --source-bigbro-text: #6d28d9;
+  --source-search-bg: rgba(59, 130, 246, 0.12);
+  --source-search-text: #1d4ed8;
+  --tag-llm-bg: rgba(139, 92, 246, 0.12);
+  --tag-llm-text: #6d28d9;
+  --tag-github-bg: rgba(59, 130, 246, 0.12);
+  --tag-github-text: #1d4ed8;
+  --tag-language-bg: rgba(34, 197, 94, 0.12);
+  --tag-language-text: #15803d;
+  --like-active-bg: rgba(239, 68, 68, 0.1);
+  --bookmark-active-bg: rgba(245, 158, 11, 0.12);
+  --search-focus-ring: rgba(99, 102, 241, 0.15);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-gradient: linear-gradient(180deg, #ffffff 0%, #f7f9fd 45%, #eef2f9 100%);
+    --bg-secondary: rgba(255, 255, 255, 0.72);
+    --glass-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(251, 252, 255, 0.98) 55%, rgba(246, 248, 253, 0.99) 100%);
+    --glass-gradient-hover: linear-gradient(180deg, #ffffff 0%, #fbfcff 55%, #f4f6fd 100%);
+    --detail-card-bg: linear-gradient(180deg, #ffffff 0%, #fcfdff 55%, #f7f9fe 100%);
+    --glass-border: rgba(15, 23, 42, 0.1);
+    --glass-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --glass-highlight-bottom: inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+    --glass-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), 0 12px 32px rgba(15, 23, 42, 0.1);
+    --glass-bg: rgba(255, 255, 255, 0.82);
+    --side-group-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 248, 253, 0.98) 100%);
+    --card-bg: rgba(255, 255, 255, 0.86);
+    --card-border: rgba(15, 23, 42, 0.08);
+    --card-border-hover: rgba(15, 23, 42, 0.16);
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent: #6366f1;
+    --accent-text: #4f46e5;
+    --accent-glow: rgba(99, 102, 241, 0.25);
+    --accent-light: rgba(99, 102, 241, 0.1);
+    --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    --danger: #dc2626;
+    --success: #16a34a;
+    --warning: #d97706;
+    --border: rgba(15, 23, 42, 0.1);
+    --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+    --scrollbar-thumb-hover: rgba(99, 102, 241, 0.6);
+    --shadow-hover: 0 8px 32px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--card-border-hover), 0 0 24px rgba(99, 102, 241, 0.06);
+    --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--card-border);
+    --header-bg: #ffffff;
+    --header-inset-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+    --bottom-bar-inset-shadow: inset 0 1px 0 rgba(15, 23, 42, 0.06);
+    --surface-bg: rgba(255, 255, 255, 0.85);
+    --surface-bg-strong: rgba(255, 255, 255, 0.95);
+    --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --control-bg: rgba(15, 23, 42, 0.04);
+    --control-bg-hover: rgba(15, 23, 42, 0.07);
+    --input-bg: rgba(255, 255, 255, 0.9);
+    --input-bg-strong: rgba(255, 255, 255, 0.95);
+    --overlay-bg: rgba(15, 23, 42, 0.35);
+    --overlay-bg-soft: rgba(15, 23, 42, 0.25);
+    --drawer-mask-bg: rgba(15, 23, 42, 0.25);
+    --modal-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    --picker-shadow: 0 16px 48px rgba(15, 23, 42, 0.16);
+    --toast-shadow: 0 6px 24px rgba(15, 23, 42, 0.14);
+    --card-hover-border: rgba(99, 102, 241, 0.35);
+    --card-hover-ring: rgba(99, 102, 241, 0.2);
+    --drawer-border: rgba(15, 23, 42, 0.08);
+    --folder-remove-bg: rgba(255, 255, 255, 0.92);
+    --avatar-fallback-text: rgba(255, 255, 255, 0.95);
+    --source-trending-bg: rgba(245, 158, 11, 0.14);
+    --source-trending-text: #b45309;
+    --source-bigbro-bg: rgba(139, 92, 246, 0.12);
+    --source-bigbro-text: #6d28d9;
+    --source-search-bg: rgba(59, 130, 246, 0.12);
+    --source-search-text: #1d4ed8;
+    --tag-llm-bg: rgba(139, 92, 246, 0.12);
+    --tag-llm-text: #6d28d9;
+    --tag-github-bg: rgba(59, 130, 246, 0.12);
+    --tag-github-text: #1d4ed8;
+    --tag-language-bg: rgba(34, 197, 94, 0.12);
+    --tag-language-text: #15803d;
+    --like-active-bg: rgba(239, 68, 68, 0.1);
+    --bookmark-active-bg: rgba(245, 158, 11, 0.12);
+    --search-focus-ring: rgba(99, 102, 241, 0.15);
+  }
 }
 
 /* ── 全站滚动条统一（二轮 G5 起，三轮 T3 修根因）──
@@ -194,7 +373,7 @@ html {
 
 body {
   font-family: var(--font-serif);
-  background: #08060e;
+  background: var(--bg);
   color: var(--text);
   line-height: 1.65;
   height: 100%;
@@ -214,7 +393,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: linear-gradient(180deg, #120e1f 0%, #0b0914 45%, #05040a 100%);
+  background-image: var(--bg-gradient);
 }
 
 a {
@@ -244,7 +423,7 @@ button {
   z-index: 20;
   height: var(--header-h);
   background: var(--header-bg);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  box-shadow: var(--header-inset-shadow);
   border-bottom: 1px solid var(--border);
 }
 
@@ -284,7 +463,7 @@ button {
   height: 38px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: rgba(28, 25, 41, 0.55);
+  background: var(--input-bg-strong);
   color: var(--text-secondary);
   cursor: pointer;
   transition: all var(--motion-base) var(--ease-soft);
@@ -320,7 +499,7 @@ button {
   height: 54px;
   align-items: stretch;
   background: var(--header-bg);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-shadow: var(--bottom-bar-inset-shadow);
   border-top: 1px solid var(--border);
   z-index: 20;
   opacity: 0;
@@ -669,8 +848,8 @@ button {
   margin-bottom: 20px;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-sm);
-  background: rgba(30, 26, 50, 0.6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--surface-bg);
+  box-shadow: var(--surface-highlight);
 }
 .ch-icon {
   display: inline-flex;
@@ -696,8 +875,8 @@ button {
   margin-bottom: 20px;
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
-  background: rgba(30, 26, 50, 0.75);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--surface-bg-strong);
+  box-shadow: var(--surface-highlight);
 }
 .pref-title {
   font-size: 0.95rem;
@@ -716,7 +895,7 @@ button {
   padding: 8px 14px;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--control-bg);
   color: var(--text);
   font-size: 0.85rem;
   font-weight: 600;
@@ -727,7 +906,7 @@ button {
 }
 .pref-options button:hover {
   border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--control-bg-hover);
 }
 .pref-skip {
   align-self: flex-start;
@@ -873,12 +1052,12 @@ button {
 
 .card:hover {
   background: var(--glass-gradient-hover);
-  border-color: rgba(184, 153, 255, 0.35);
+  border-color: var(--card-hover-border);
   box-shadow:
     var(--glass-highlight-top),
     var(--glass-highlight-bottom),
     var(--glass-shadow),
-    0 0 0 1px rgba(184, 153, 255, 0.25);
+    0 0 0 1px var(--card-hover-ring);
   transform: translateY(-4px);
 }
 .card:hover::before {
@@ -928,7 +1107,7 @@ button {
 .avatar-fallback {
   display: inline-block;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--avatar-fallback-text);
   font-weight: 600;
   text-align: center;
   text-transform: uppercase;
@@ -1001,16 +1180,16 @@ button {
   gap: 3px;
 }
 .source-trending {
-  background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
+  background: var(--source-trending-bg);
+  color: var(--source-trending-text);
 }
 .source-bigbro {
-  background: rgba(139, 92, 246, 0.12);
-  color: #c4b5fd;
+  background: var(--source-bigbro-bg);
+  color: var(--source-bigbro-text);
 }
 .source-search {
-  background: rgba(59, 130, 246, 0.12);
-  color: #93c5fd;
+  background: var(--source-search-bg);
+  color: var(--source-search-text);
 }
 
 /* 频道徽章（当前频道之外的归属；与 source-badge 同级视觉语言：低饱和紫底 + 亮紫文字） */
@@ -1118,7 +1297,7 @@ button {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--overlay-bg);
   pointer-events: none;
   animation: fadeIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -1182,7 +1361,7 @@ button {
   box-shadow:
     var(--glass-highlight-top),
     var(--glass-highlight-bottom),
-    0 24px 80px rgba(0, 0, 0, 0.5);
+    var(--modal-shadow);
   animation: detailEnter 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
   position: relative;
 }
@@ -1489,12 +1668,12 @@ button {
 /* 赞/踩同一套按下态。原 .dislike-btn.active { opacity: 0.4 } 已废弃 */
 .like-btn.active,
 .dislike-btn.active {
-  background: rgba(239, 68, 68, 0.15);
+  background: var(--like-active-bg);
   border-color: var(--danger);
   color: var(--danger);
 }
 .bookmark-btn.active {
-  background: rgba(245, 158, 11, 0.15);
+  background: var(--bookmark-active-bg);
   border-color: var(--warning);
   color: var(--warning);
 }
@@ -1577,16 +1756,16 @@ button {
   border: 1px solid transparent;
 }
 .tag-chip.tag-llm {
-  background: rgba(139, 92, 246, 0.1);
-  color: #c4b5fd;
+  background: var(--tag-llm-bg);
+  color: var(--tag-llm-text);
 }
 .tag-chip.tag-github {
-  background: rgba(59, 130, 246, 0.1);
-  color: #93c5fd;
+  background: var(--tag-github-bg);
+  color: var(--tag-github-text);
 }
 .tag-chip.tag-language {
-  background: rgba(34, 197, 94, 0.1);
-  color: #86efac;
+  background: var(--tag-language-bg);
+  color: var(--tag-language-text);
 }
 .tag-chip.tag-more {
   background: var(--card-bg);
@@ -1598,7 +1777,7 @@ button {
 .picker-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--overlay-bg-soft);
   z-index: 210;
   display: flex;
   align-items: center;
@@ -1624,7 +1803,7 @@ button {
   background: var(--glass-gradient);
   border: 1px solid var(--card-border-hover);
   border-radius: var(--radius);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--picker-shadow);
   overflow: hidden;
   transform: none;
 }
@@ -1823,7 +2002,7 @@ button {
   opacity: 1;
 }
 .folder-delete:hover {
-  background: rgba(239, 68, 68, 0.15);
+  background: var(--like-active-bg);
   color: var(--danger);
 }
 
@@ -1850,7 +2029,7 @@ button {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--folder-remove-bg);
   color: var(--text-secondary);
   font-size: 0.7rem;
   display: flex;
@@ -1912,7 +2091,7 @@ button {
   border: 1px solid var(--card-border);
   border-radius: 28px;
   font-size: 0.95rem;
-  background: rgba(28, 25, 41, 0.45);
+  background: var(--input-bg);
   color: var(--text);
   outline: none;
   transition: all var(--motion-fast) var(--ease-soft);
@@ -1924,7 +2103,7 @@ button {
 }
 .search-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px var(--search-focus-ring);
 }
 .search-clear {
   padding: 8px 14px;
@@ -1967,7 +2146,7 @@ button {
   padding: 6px 14px;
   border-radius: 16px;
   border: 1px solid var(--card-border);
-  background: rgba(28, 25, 41, 0.55);
+  background: var(--input-bg-strong);
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.85rem;
@@ -1991,7 +2170,7 @@ button {
   padding: 10px 18px;
   border-radius: 14px;
   border: 1px solid var(--card-border);
-  background: rgba(28, 25, 41, 0.55);
+  background: var(--input-bg-strong);
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.9rem;
@@ -2220,7 +2399,7 @@ button {
   .drawer-mask {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--drawer-mask-bg);
     z-index: 30;
   }
   .drawer {
@@ -2244,7 +2423,7 @@ button {
     /* 二轮 G4（2026-09-23）：抽屉与底栏/顶栏同一观感——不透明 --header-bg。
        半透明玻璃底会让底层卡片正文透出来（栗子④同一条投诉的抽屉版）。 */
     background: var(--header-bg);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid var(--drawer-border);
     transform: translateX(-100%);
     transition:
       transform var(--motion-base) var(--ease-geometry),
@@ -2549,7 +2728,7 @@ button {
   border-radius: 11px;
   background: var(--glass-gradient);
   border: 1px solid var(--card-border-hover);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--toast-shadow);
   color: var(--text);
   font-size: 0.85rem;
   line-height: 1.4;
@@ -2837,7 +3016,7 @@ button {
   margin-top: 14px;
   padding: 14px 16px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--control-bg);
   border: 1px solid var(--border);
 }
 .storage-import-info {
@@ -3362,4 +3541,56 @@ button {
 }
 .crash-actions button:hover {
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* --- 设置面板 --- */
+.settings-panel {
+  max-width: 720px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+.settings-header {
+  margin-bottom: 16px;
+}
+.settings-title {
+  margin-bottom: 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.settings-hint {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+.theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.theme-option {
+  padding: 9px 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--control-bg);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.theme-option:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.theme-option.active {
+  border-color: transparent;
+  background: var(--accent-gradient);
+  color: #fff;
+  box-shadow: 0 2px 12px var(--accent-glow);
 }

@@ -25,6 +25,7 @@ import {
 } from "../data/user/user-storage.ts";
 import { getAdapter } from "../data/adapters/index.ts";
 import { ErrorBoundary } from "../shared/ui/ErrorBoundary.tsx";
+import { useTheme } from "../shared/theme/use-theme.ts";
 import { CreatorView } from "../features/creator/components/CreatorView.tsx";
 import { DetailOverlay } from "../features/detail/components/DetailOverlay.tsx";
 import { useDetailOpen } from "../features/detail/hooks/use-detail-open.ts";
@@ -59,6 +60,7 @@ export default function App() {
   }, []);
   // 我的页子视图（喜欢/收藏/关注；关注体系在任务书 B）
   const [meView, setMeView] = useState<MeViewKey>("liked");
+  const { preference: themePreference, resolved: resolvedTheme, setPreference: setThemePreference } = useTheme();
   const [cards, setCards] = useState<FeedCard[]>([]);
   // ── 冻结式头片（二十二-0，2026-10-07）────────────────────────────────────────
   // headCards＝冷启动先到的 baseline top-256（构建期与运行时同一份排序实现产出）。
@@ -673,6 +675,9 @@ export default function App() {
                     onCreateCollection={handleCreateCollection}
                     onRemoveFromCollection={handleRemoveFromCollection}
                     backup={backup}
+                    themePreference={themePreference}
+                    resolvedTheme={resolvedTheme}
+                    onThemeChange={setThemePreference}
                   />
                 )}
                 {tab === "search" && (

@@ -1,0 +1,3365 @@
+/* =========================================================================
+   GitTok — 全局样式 v5
+   衬线字体 · 两列网格 · 详情弹窗 · 分区导航
+   ========================================================================= */
+
+/* --- Reset --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #08060e;
+  --bg-gradient: linear-gradient(180deg, #120e1f 0%, #0b0914 45%, #05040a 100%);
+  --bg-secondary: rgba(13, 14, 21, 0.55);
+  --glass-gradient: linear-gradient(
+    180deg,
+    rgba(38, 32, 62, 0.86) 0%,
+    rgba(26, 22, 44, 0.88) 55%,
+    rgba(20, 17, 34, 0.9) 100%
+  );
+  --glass-gradient-hover: linear-gradient(
+    180deg,
+    rgba(46, 40, 74, 0.9) 0%,
+    rgba(32, 28, 54, 0.92) 55%,
+    rgba(24, 20, 40, 0.94) 100%
+  );
+  /* 详情弹窗专属实底（阅读性：半透明玻璃透出 feed 内容干扰文字，提实至 0.97） */
+  --detail-card-bg: linear-gradient(
+    180deg,
+    rgba(38, 32, 62, 0.97) 0%,
+    rgba(26, 22, 44, 0.97) 55%,
+    rgba(20, 17, 34, 0.97) 100%
+  );
+  --glass-border: rgba(224, 217, 255, 0.13);
+  --glass-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --glass-highlight-bottom: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(26, 22, 44, 0.72);
+  --side-group-bg: linear-gradient(180deg, rgba(38, 32, 62, 0.82) 0%, rgba(24, 20, 40, 0.86) 100%);
+  --card-bg: rgba(22, 24, 35, 0.8);
+  --card-border: rgba(255, 255, 255, 0.06);
+  --card-border-hover: rgba(255, 255, 255, 0.14);
+  --text: #f0f0f5;
+  --text-secondary: #a0a3b1;
+  --text-muted: #6b6e7f;
+  --accent: #6366f1;
+  /* G-15：文字专用强调色。--accent(#6366f1) 在玻璃卡上实测 4.1:1、在 #08060e 上 4.51:1，
+     前者不过 WCAG AA；#818cf8 同底实测 6.1:1（原只在 Agent 页绕过，现提升为全站 token）。
+     描边/背景仍用 --accent（非文字，走 3:1 那条）。 */
+  --accent-text: #818cf8;
+  --accent-glow: rgba(99, 102, 241, 0.4);
+  --accent-light: rgba(99, 102, 241, 0.12);
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+  --danger: #ef4444;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --border: rgba(255, 255, 255, 0.08);
+  /* 二轮 G5（2026-09-23 栗子⑤）：全站滚动条统一——深色细条，与 UI token 同源。
+     thumb 用 --text-muted 同族的浅紫灰（够摸到但不刺眼），hover 提到 --accent-text 一族；
+     track 全透明（背景渐变透出来，不出现第二条「灰底」）。
+     ⚠ 只写 scrollbar-color/width（Firefox）+ ::-webkit-scrollbar（Chromium），
+     禁 scrollbar-width:none（open-regression 锁①：会拆掉 gutter，飞/落两套折行）。
+     宽度 10px：比系统 15px 细、比 8px 好摸（任务书 G5 验收「深色、细、与 token 同源」）。 */
+  --scrollbar-thumb: rgba(148, 143, 178, 0.38);
+  --scrollbar-thumb-hover: rgba(129, 140, 248, 0.7);
+  --scrollbar-size: 8px;
+  /* ── 全站动效 token（2026-09-23 三轮 T1/乙B2）──
+     改前 38 处 `transition:` 全是裸值（0.15/0.2/0.25/0.28/0.3s 混用），同一个交互在不同元素上
+     快慢不一——栗子①「所有的交接过渡动画都不够流畅丝滑」的观感来源之一就是「节奏不统一」。
+     分档原则是**用途**而不是「时长就近」：
+       fast   微反馈（hover 变色/边框/透明度）——手最先感知，要跟手；
+       base   常规（颜色/小 transform/几何过渡）；
+       slow   大形态（进场/抽屉/面板）。 */
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
+  /* ⚠ 缓动分两族（三轮实测定的，别随手换）：
+     --ease-soft  起步陡（第一帧走完 28% 路程）——只给**小位移/纯颜色**的微反馈用（跟手）。
+     --ease-geometry / --ease-standard  起步平缓（第一帧 1.8%）、中段最快——给**几何/大位移**用。
+     为什么必须分开：侧栏 128px 的形变用 --ease-soft 时第一帧就跨 43px（三轮逐帧实测 900 档
+     sbW 192→149 一帧完成），眼睛读成「先闪一下再慢慢爬」，正是栗子①的观感来源；
+     换成 standard 后首帧只有 ~2px。 */
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-geometry: var(--ease-standard);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow-hover:
+    0 8px 32px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.15), 0 0 0 1px var(--card-border-hover),
+    0 0 24px rgba(99, 102, 241, 0.08);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--card-border);
+  --max-width: 1650px;
+  /* 仅使用浏览器可用字体,不分发字体文件。 */
+  --font-serif:
+    ui-serif, Georgia, "Times New Roman", "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  /* 十二轮：`--feed-card-h`（288px 定高）退场——卡高＝内容自然高度（块八口径）。
+     `--feed-col-min`（653px）随 auto-fill 兜底轨道一并退役（列宽算式只认 --feed-cols）。 */
+  --feed-row-gap: 16px;
+  /* ── 多列档单卡宽上界（2026-09-25 五轮立；**十三轮语义收窄**）──────────────────────
+     793 = 两列档在参照档（1920×1080、内容网格 1602px）下的单卡宽 = (1602 − 16) / 2。
+     十三轮（2026-10-01）起它**不再收单列档**——单列卡宽 = 网格宽铺满（栗子：「两侧的空隙
+     不允许，以后不允许再看到」；09-25「单列极限 793」与十轮 R4b 页边距口径作废，
+     丁D1 登记见规格十三轮追加）。793 现在的唯一消费者＝列数反解（feedColsForContentWidth）。
+     与 web/src/feed-layout.ts 的 FEED_CARD_MAX 双写（由 lock 单测钉住两边同值）。 */
+  --feed-card-max: 793px;
+  --header-h: 60px;
+  --header-bg: #16122a;
+  --sidebar-inset: 24px;
+}
+
+/* ── 全站滚动条统一（二轮 G5 起，三轮 T3 修根因）──
+   侧栏与 .app-body 两条滚动条（以及任何弹层内的滚动）共用同一套规格：
+   8px 圆角 thumb（内缩 2px → 视觉 4px 细线）、半透明低饱和、hover 提亮、槽全透明。
+
+   ⚠⚠ 根因（2026-09-23 三轮实测，D:/tmp/gt-layout/r3/t3-滚动条机制.json）——
+   二轮那条 `* { scrollbar-color: … }` **把下面整个 ::-webkit-scrollbar 块废掉了**：
+   现代 Chromium 一旦看到标准属性 `scrollbar-color` 不是 `auto`，就切到标准渲染路径，
+   `::-webkit-scrollbar` 一律忽略。实测三格对照（同一页面）：
+     · 只写 ::-webkit-scrollbar{width:20px} → 占位 22px（含边框）＝自绘 20px 生效；
+     · 只写 scrollbar-color → 占位 17px ＝系统 15px；
+     · **两者都写（＝改前的现状）→ 占位 17px ＝系统 15px**，自绘全丢。
+   所以栗子看到的「上色了却还是系统观感」的真身是**系统 15px 条 + 我们只换了个颜色**
+   （`t3-before/滚动条_1200x600_zoom.png` 里那条带上下箭头的粗灰条）。
+   （同一条实测还证明 `scrollbar-width:thin` 也会压过 webkit → 标准属性一个字都不能在 Chromium 里写。）
+
+   修法：把标准属性关进「不支持 ::-webkit-scrollbar 选择器」的引擎里——Firefox 走
+   `scrollbar-width:thin` + `scrollbar-color`（`CSS.supports('selector(::-webkit-scrollbar)')`
+   在 Chrome/Edge 均为 true → 这个 @supports 块在 Chromium 里整块不生效，自绘路径得以恢复）。
+   ⚠ `scrollbar-width` 只允许 thin，**禁 none**（open-regression 锁①：none 会拆掉 gutter，
+   飞/落两套折行）；本文件里 `scrollbar-width:none` 永不出现。 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+  }
+}
+::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: calc(var(--scrollbar-size) / 2);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ══ 全站滚动条规格（2026-09-24 四轮 T2，乙B6：**六类容器统一成一套规格**）══════════════
+   背景：三轮只收口过三处（`.app-body` / 宽侧栏 / rail），**从未系统审过**其余容器——
+   栗子 2026-09-24 图2「滑动条的间距排版等并不够优雅」的直接触发点就是宽侧栏那条一直没被处理的条
+   （实测盒与条只隔 12px，见 `.sidebar` 基础态注释）。
+   本节的规格是**唯一口径**，改任何容器的滚动条都必须回到这张表里改，并在闸里同步断言。
+
+   ┌ 容器                 ┌ 规格                            ┌ 为什么
+   │ `.app-body`          │ 8px 自绘条 + `scrollbar-gutter:  │ 正文/长列表：列数由 `.feed-list` 的
+   │                      │ stable`                          │ clientWidth 反解，宽度摆动会改列数
+   │ `.detail-card`       │ 8px 自绘条 + `scrollbar-gutter:  │ 正文阅读列：折行不许随条的出现而重排
+   │                      │ stable`                          │ （open-regression **锁②** 写死这条）
+   │ `.sidebar`           │ **不出条** + 底缘渐隐 +          │ 导航列：不参与折行（nowrap），锁① 的
+   │                      │ `scrollbar-width:auto` 回退      │ 本义不适用；192px 里再挤 8px 太贵
+   │ `.drawer`（≤768 抽屉）│ **不出条** + 底缘渐隐 + 同上回退  │ 同 `.sidebar`（同为导航列，宽仅 250px）
+   │ 次级列表（收藏夹展开/ │ 跟随其滚动祖先（`.app-body`）    │ 它自己不滚——`.feed-list` 是 grid，
+   │ 搜索热门预览）        │ 的规格，不自带条目              │ 溢出交给 `.app-body`
+   │ `.me-tabs` /         │ 8px 自绘条（**横向**，`height`    │ 横向条不参与竖向折行，也不需要
+   │ `.agent-example`     │ 那半边生效）                     │ gutter（不喂任何列数/折行决策）
+   │ `.picker-list`       │ 8px 自绘条（不设 gutter）        │ 选择器弹层：行是单行，宽度摆动不重排
+   └ `.agent-*`/创作者页   │ 跟随 `.app-body`                 │ 无自带滚动
+   └────────────────────────────────────────────────────────────────────────────────
+   ⚠ 全站**永不允许** `scrollbar-width: none`（锁①）；隐藏条一律走 `::-webkit-scrollbar{width:0}`
+   （Chromium 自绘通道）+ 显式 `scrollbar-width: auto` 回退，两条同时写才不违锁。 */
+
+html {
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-serif);
+  background: #08060e;
+  color: var(--text);
+  line-height: 1.65;
+  height: 100%;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100%;
+}
+
+/* 固定渐变底：position:fixed 层替代 background-attachment:fixed，滚动时不整页重绘 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(180deg, #120e1f 0%, #0b0914 45%, #05040a 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+/* --- App 布局：顶栏是框架，不是盖在内容上的贴纸 --- */
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* --- 顶部导航：占自己的高度，不 sticky、不透明，卡片永远到不了这层 --- */
+.header {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  height: var(--header-h);
+  background: var(--header-bg);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid var(--border);
+}
+
+/* 顶栏下方才是滚动口：卡片在这里消失，不会钻进顶栏 */
+.app-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* 2026-09-23：把滚动条槽位**永久预留**（G2① 三列成立的前提）。不然 1920 档的可用宽会在
+     「有滚动条 1689px / 无滚动条 1704px」之间摆动，而三列门槛正好落在 1688px 上——
+     卡片会在两列与三列之间跳变（打开弹层、内容变短时尤其明显）。预留后布局确定，
+     也让闸（无滚动条口径）与真实浏览器读数一致。 */
+  scrollbar-gutter: stable;
+}
+
+.header-inner {
+  /* 2026-09-23 第四轮：顶部导航与「侧栏＋内容」同宽同位置（都居中）——
+     这样在超宽屏上 logo 与侧栏左缘对齐、搜索框与内容块右缘对齐，不再各自居中。
+     宽度 = 侧栏 192 + 侧栏左内距 24 + 内容区上限 1650 = 1866，与 .feed-layout 用同一个算式。 */
+  max-width: calc(var(--max-width) + 216px);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  height: var(--header-h);
+}
+
+/* 移动端频道抽屉开关（<768px 显示，桌面隐藏；桌面 grid 第三列落位） */
+.drawer-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(28, 25, 41, 0.55);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--motion-base) var(--ease-soft);
+}
+.drawer-toggle:hover {
+  background: var(--accent-light);
+  color: var(--text);
+}
+
+/* 移动端专属 UI 的桌面默认态：一律隐藏（<768px 媒体查询内再显示） */
+.drawer,
+.bottom-bar,
+.me-tabs {
+  display: none;
+}
+
+/* ── 底栏退场/入场（2026-09-23 三轮 T1，甲A1）──
+   改前底栏是 `display` 硬切：跨 768 时它在**一帧内**从 768px 宽跳到 0（实测 smooth-before.json
+   起跳帧跳变 768px，是四条跳变簇里最大的一条）。现在用离散过渡补齐：
+   `display` 配 `transition-behavior: allow-discrete`（Chromium 117+）——旧引擎不认识该关键字，
+   整条 transition 退化为瞬切，**优雅降级**（不产生坏状态）。
+   下移到 768（出场）时：opacity 1→0 / translateY 0→10px 播放完才真正 display:none；
+   上扩回桌面（入场）时：由 @starting-style 给起点，从下方淡入。
+   底栏是 position:fixed，动画期间不动布局——所以这里只做「淡出上移」，不给布局补差。 */
+.bottom-bar {
+  /* 几何一律放基础态：跨 768 时它只该「淡出/淡入」，不该换位置。
+     改前 position/height/flex 全写在 ≤768 里 → 一越界就掉回普通流（实测 y 706→738 跳 32px，
+     且那一刻 opacity 还有 0.66＝肉眼可见）。现在两侧几何完全相同，只有 opacity/transform 在动。 */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54px;
+  align-items: stretch;
+  background: var(--header-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--border);
+  z-index: 20;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity var(--motion-base) var(--ease-soft),
+    transform var(--motion-base) var(--ease-geometry),
+    display var(--motion-base) allow-discrete;
+}
+@media (max-width: 768px) {
+  @starting-style {
+    .bottom-bar {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+
+/* 行内图标通用类：与文字基线对齐（lucide SVG 行内场景） */
+.icon {
+  display: inline;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 图标+文字垂直居中（svg inline 默认 baseline 会偏上，inline-flex 修复） */
+.logo-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-text {
+  font-size: 1.35rem;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.tab {
+  padding: 7px 18px;
+  border-radius: 20px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  transition: all var(--motion-base) var(--ease-soft);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  background: var(--accent-light);
+  color: var(--text);
+}
+.tab.active {
+  background: var(--accent-gradient);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 12px var(--accent-glow);
+}
+
+/* --- 主内容区 --- */
+.main {
+  flex: 1;
+  max-width: var(--max-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+}
+
+/* --- 首页主区布局（左侧边栏 + 内容区） --- */
+/* 取消居中限宽，但左边留 --sidebar-inset，不再贴死视口边缘 */
+.main-feed {
+  padding: 0;
+  max-width: none;
+  margin: 0;
+  /* 三轮 T1（甲A1）：跨 768 时手机档的 `.main { padding: 16px 12px 24px }` 会顶掉这里的 0，
+     左右内距 0↔12 必须跟着一起走，否则内容列在断点处仍有 12px 的瞬时位移。
+     与 .sidebar/.feed-content 同参（同 duration/同缓动），三者构成一条连续的宽度路径。
+     ── 二十三代追加（2026-10-08）：本类在 App 里**恒开**（四 tab＋创作者页统一壳），
+     padding 过渡的唯一触发源剩下 768 断点跨越——tab 切换不再翻转本类，
+     「进入带侧栏页时的宽度变化动画」从机制上不可能（判据 W6 锁）。 */
+  transition: padding var(--motion-base) var(--ease-geometry);
+}
+
+.feed-layout {
+  display: flex;
+  align-items: stretch;
+  /* 2026-09-23 第四轮：超宽屏上把「侧栏＋内容」整壳居中（＝Bootstrap「容器 ≥1400px 封顶 1320px」、
+     Ant Design「留白到限定值后主内容区动态缩放」这两条成文做法的同一路线）。
+     宽度 = 侧栏 192 + 侧栏左内距 24 + 内容区上限 1650 = 1866：**内容块正好填满壳**，
+     壳外两侧的留白是对称页面边距，而不是改前那种「内容块右侧一大片空、左侧贴着侧栏」的不对称留白
+     （实测 2560 档改前右侧 694px 空档）。视口 < 1866 时这条不生效（满幅，与改前一致）。
+     ⚠ 必须与 .header-inner 的算式保持同一个值，否则 logo 与侧栏又会错位（实测口径见回写）。 */
+  max-width: calc(var(--max-width) + 216px);
+  margin: 0 auto;
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(
+    100dvh - var(--header-h)
+  ); /* G-06：iOS 地址栏收缩后 100vh 会虚高，dvh 跟手；上一行留作回退 */
+}
+
+/* 我的页布局（任务书 E：复用侧栏设计语言——左侧 喜欢/收藏/关注，右侧内容）。
+   N3b（二十三代，2026-10-07）：**与 .feed-layout 同一个居中外壳**（同算式同值）——
+   2026-09-23 的居中壳轮只给 feed 加了壳、漏了 me：宽视口（≥2048，本机探针 2560 实测）
+   首页内容区 x=550（壳内居中）↔ 我的 x=216（贴左满幅），切换时整页内容块水平跳 334px、
+   右侧空档 668px＝栗子反复报的「点首页/我的时宽度变化」。同壳后两 tab 几何逐位一致。 */
+.me-layout {
+  display: flex;
+  align-items: stretch;
+  max-width: calc(var(--max-width) + 216px);
+  margin: 0 auto;
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100dvh - var(--header-h)); /* G-06：同上，dvh 覆盖 vh 回退 */
+}
+
+/* 左侧边栏：目的地导航（YouTube/B站桌面端模式，非过滤器）。
+   滚动口是 .app-body（顶栏之下），所以 sticky top=0，高度=滚动口可视高。 */
+.sidebar {
+  width: 192px;
+  flex-shrink: 0;
+  /* align-self: flex-start 覆盖父容器 align-items: stretch——stretch 会把侧栏拉伸到与虚拟列表等高，
+     sticky 元素高度=父容器高度时无滚动空间，吸不住（实测 top=-5086 滚走） */
+  align-self: flex-start;
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h)); /* G-06：侧栏高度跟着可视高走，iOS 地址栏收缩不再错位 */
+  margin-left: var(--sidebar-inset);
+  padding: 20px 12px 32px;
+  background: transparent;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow-y: auto;
+  /* ── 2026-09-23 三轮 T1（甲A1）：几何过渡**必须声明在基础态**，不能只写在媒体查询里 ──
+     改前把 `transition: width .2s` 写在 `@media (max-width:900px)` 内，于是：
+       · 902→900（进媒体查询）新状态有这条规则 → 宽度有动画 ✓
+       · 900→902（出媒体查询）新状态**没有**这条规则 → computed transition=none → **宽度一帧跳完 140px**
+     实测（smooth-before.json）正是这个不对称：放大方向 140px 瞬跳、缩小方向 24px/帧平滑。
+     现在三属性（width/margin-left/padding）都声明在基础态并同参过渡——跨 768/900 两个断点时
+     侧栏是「滑动+呼吸」到新几何，内容区 flex 天然跟随。
+     ⚠ 二轮的注释担心「margin/padding 一并过渡会让断点附近每帧重排、帧率掉一半」——
+     本轮用逐帧探针复测（380ms 窗口内 23–24 帧＝60fps，无掉帧）确认可接受。
+     ⚠ 缓动用 --ease-geometry（起步平缓）：几何位移大，--ease-soft 的首帧 28% 会被读成「闪一下」。 */
+  transition:
+    width var(--motion-base) var(--ease-geometry),
+    margin-left var(--motion-base) var(--ease-geometry),
+    padding var(--motion-base) var(--ease-geometry),
+    /* visibility 不参与插值：出现在「展开完成前」不给延迟，消失在「塌缩完成后」才生效
+       （延迟由 --sidebar-vis-delay 控制，≤768 塌缩态把它设成 200ms）。 */
+    visibility 0s linear var(--sidebar-vis-delay, 0s);
+  /* ── 侧栏一律不出滚动条（2026-09-24 四轮 T2，栗子②「滑动条的间距排版等并不够优雅」）──
+     实测病象（1500×520 矮视口，侧栏溢出 91px）：侧栏右缘 216｜玻璃盒右缘 196｜**条占 208–216**
+     ⇒ 盒与条只隔 12px（＝侧栏 padding-right），一条亮条紧贴内容区左侧站在空档里。
+     四轮出两版注入截图对比（`D:/tmp/gt-layout/r4/shots/inj_t2v1_*`＝不出条｜`inj_t2v2_*`＝条内缩 20px），
+     读数见 `设计pass/inj-t2v1.json`/`inj-t2v2.json`，**定版取「不出条 + 底缘渐隐」**：
+       ① 侧栏是**导航不是阅读内容**——锁①（禁 `scrollbar-width:none`）防的是正文列被拆 gutter 后
+          出现「飞行/落地两套折行」；导航项 `white-space:nowrap`，不参与折行；
+       ② 与旧 rail 档**已是同一套语言**（三轮 2026-09-23 就这么做的），统一后全站只有一个规格；
+       ③ 盒→条 12px 的拥挤整段消失，玻璃盒反而宽 8px（196→204）更平衡；
+       ④ 实现上写进**基础态**：跨 768/900 断点时 mask 与条两侧同值 ⇒ 零跳变（V2 的 padding-right 20
+          会参与跨 900 形变，多一条要盯的路径）。
+     ⚠ 用 `::-webkit-scrollbar{width:0}`（Chromium 自绘通道），**不是** `scrollbar-width:none`
+     ——`open-regression` 锁① 断言「css 里不出现 scrollbar-width:none」仍绿（三轮已实证）。
+     ⚠ `scrollbar-width: auto` 显式回退：防这一项被未来的改动误落成 none（锁①）。 */
+  scrollbar-width: auto;
+  /* 底缘渐隐：矮视口下第二组被裁时给出「还有内容」的暗示（与「不出条」配套的可见性补偿） */
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+.sidebar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 分组容器（玻璃圆角卡片，间距由容器 margin 分隔） */
+.side-group-box {
+  background: var(--side-group-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  box-shadow: var(--glass-highlight-top), var(--glass-highlight-bottom), var(--glass-shadow);
+  padding: 14px 12px 8px;
+  margin-bottom: 18px;
+  /* 三轮 T1：跨 900 时容器要「长/收」而不是瞬跳——padding/radius/border-color/box-shadow/margin
+     都可插值，统一用 base 时长；实测改前 sidebarBox.h 在切换帧跳 26px（放大）/52px（缩小）。
+     ⚠ `background-image`（--side-group-bg 渐变）**不可插值**：旧图标栏态曾用 `background: none`，
+     那一条形态已在四轮 T3 删除（769–900 与 >900 同形），本项现在只在抽屉/手机档显隐时参与。
+     保留过渡的理由：几何量声明齐全，跨任何一次侧栏宽度变化都不会出现「一帧跳」。 */
+  transition:
+    padding var(--motion-base) var(--ease-geometry),
+    /* border-width 必须显式列出：它曾靠「图标栏态 = border:0」瞬跳（盒子高度那次 62px 跳变的一部分）；
+       四轮 T3 删掉该形态后仍保留——`border-width` 是最容易被别处改成 0 的量，显式声明成本为零。 */
+    border-width var(--motion-base) var(--ease-geometry),
+    border-radius var(--motion-base) var(--ease-geometry),
+    border-color var(--motion-fast) var(--ease-soft),
+    box-shadow var(--motion-base) var(--ease-geometry),
+    margin var(--motion-base) var(--ease-geometry);
+}
+.side-group-box:last-child {
+  margin-bottom: 0;
+}
+
+/* 组标题：层级高于频道项（0.95rem ≥ 0.92rem），左侧 accent 竖条装饰 */
+.side-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 4px 8px;
+  margin-bottom: 6px;
+  /* 三轮 T1：这几个量都声明了过渡（旧 icon-only rail 里组标题是一条 20×1 细线，跨 900 要长成
+     「accent 竖条 + 文字」；四轮 T3 删掉 rail 后两态同形，这条过渡只服务抽屉/手机档的显隐）。
+     保留的理由：不参与列数反解、也不构成「每条元素都有路径」的缺口。 */
+  transition:
+    padding var(--motion-base) var(--ease-geometry),
+    margin var(--motion-base) var(--ease-geometry),
+    font-size var(--motion-base) var(--ease-geometry);
+}
+.side-group::before {
+  content: "";
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent-gradient);
+  flex-shrink: 0;
+  /* 同上：这条装饰要从「竖条 3×12」变成「横线 20×1」——不写过渡就是瞬跳 */
+  transition:
+    width var(--motion-base) var(--ease-geometry),
+    height var(--motion-base) var(--ease-geometry),
+    border-radius var(--motion-base) var(--ease-geometry);
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  font-family: inherit;
+  /* 三轮 T1：统一 44px 触控高（触屏可达性下限；四轮 T3 删掉图标栏形态后这一条对全档生效）。
+     改前宽侧栏是「内距撑出来的 ~38.7px」、图标栏是写死的 `height: 44px`——
+     `height: 44px ↔ auto` **不可插值**，跨 900 当帧就跳（实测 sidebarBox.h 243→195）。
+     改成两侧都靠 min-height 兜底、高度由内距撑：内距可插值 ⇒ 行高全程恒定 44。 */
+  min-height: 44px;
+  /* 三轮 T1：拆成逐属性——`all` 会把 width(100%↔44px) 也算进来（不同单位不可插值，等于没动），
+     显式列出可插值的几何量（gap/padding/border-radius）与颜色，跨 900 时整体连贯。
+     ⚠ width 与 margin:auto↔0 属于不可插值项，切换当帧到位；视觉上只有 hover/激活底色受影响。 */
+  transition:
+    gap var(--motion-base) var(--ease-geometry),
+    padding var(--motion-base) var(--ease-geometry),
+    margin var(--motion-base) var(--ease-geometry),
+    border-radius var(--motion-base) var(--ease-geometry),
+    background-color var(--motion-fast) var(--ease-soft),
+    color var(--motion-fast) var(--ease-soft);
+  text-align: left;
+}
+.side-item:hover {
+  background: var(--accent-light);
+  color: var(--text);
+}
+.side-item.active {
+  background: var(--accent-gradient);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+}
+
+.side-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.side-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+  opacity: 1;
+  /* 与 .side-item 的 gap/padding 同参——四轮 T3 删除 icon-only rail 后，769–900 与 >900 同形态，
+     这条过渡只服务「抽屉/手机档」的显隐；保留是为了不错过将来任何一次「侧栏宽度变化」，
+     且它不参与列数反解（导航列不折行，锁①的本义） */
+  transition:
+    max-width var(--motion-base) var(--ease-geometry),
+    opacity var(--motion-base) var(--ease-soft);
+}
+
+/* 内容区：流式贴侧栏右缘（不居中），`max-width: var(--max-width)`（1650px，与顶栏同口径）。
+   ── 2026-09-24 四轮：**「单列带收窄」这条机制整个删除**（栗子 09-24 红框截图）──
+   历史：二/三轮为了让「单列档的卡」与「上面的频道头」左右缘对齐，把单列那一档的轨道收到 700
+   并左对齐；代价是单列档右侧留 28–228px 空档，栗子 09-24 明确「这种空隙不允许出现」。
+   ⇒ 于是「按列数分流的 max-width」与「收轨道 + 左对齐」两条规则**双双删除**；
+     单列档改由 `data-cols="1"` 驱动收**轨道**（见下方 @media 块），头/偏好条与卡同宽同位。
+   ── 2026-09-25 七轮订正（本块此前写「单列时轨道就是整个内容宽 → 没有空档」，已不成立）──
+     加了单列卡宽上限 793 之后：单列档**轨道 = min(网格, 793)**（不是整个网格），
+     轨道里不留空、卡片铺满轨道；**轨道之外的余量是对称页边距**（网格 − 793，最宽 264px/侧）。
+     余量消不掉的证明与三条口径的代价表：`docs/七轮-空隙口径合成规格-20260925.md`。
+   全站内容区宽度口径：
+     · 顶栏 / `.feed-content` 外壳：1650（--max-width）——「壳」同口径，不出现右侧越拉越大的空档；
+     · **单列档的卡/头**：另有上限 793（由 `data-cols="1"` 驱动收轨道，见下方 @media 块）——
+       09-25 栗子「按这个来」后，单列档**卡片**不再铺满 1650 壳，而是居中 793；
+       所以「feed 跟顶栏同口径」现在只指**壳**，不指卡宽（六轮乙B6/G10① 重写，不再是「确认」）。
+     · 创作者页 / 详情弹层 / Agent 页：1200（定宽阅读版式）。
+   ── 三轮 T6（G10 第二项）：**首屏减载不做**。触发条件写死在此：**单屏卡片数 >24 或
+      首屏 JS 执行 >1.2s** 时再回来做（09-25 复核：单屏卡片数实测 6 张，触发条件未到）。 */
+.feed-content {
+  flex: 1;
+  min-width: 0;
+  max-width: var(--max-width);
+  padding: 24px 24px;
+  transition: padding var(--motion-base) var(--ease-geometry);
+}
+
+/* 频道头（非推荐频道）：低透明度玻璃底，与侧栏/顶栏同风格 */
+.channel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: rgba(30, 26, 50, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.ch-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.ch-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.ch-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* --- 首屏三选一引导（个性化 v2.2 L3 显式偏好） --- */
+.pref-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: rgba(30, 26, 50, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.pref-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.pref-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pref-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-soft),
+    background var(--motion-fast) var(--ease-soft);
+}
+.pref-options button:hover {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.08);
+}
+.pref-skip {
+  align-self: flex-start;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.pref-skip:hover {
+  color: var(--text);
+}
+
+/* --- 卡片列表：JS 列式瀑布流（十二轮，2026-10-01）────────────────────────────────
+   栗子口径（块八）：「卡片几行其实没有太大所谓，卡片多高其实也没有太大所谓，就是因为宽度会变，
+   所以其实定死没有意义，我的意思是别有空隙你懂吗。」
+   · Chrome 153 实测不支持 grid masonry（探针 D:/tmp/gt-masonry-probe.mjs）⇒ **JS 列式**：
+     `.feed-list` 是横向 flex（K 条等宽列，K＝--feed-cols，唯一真源仍是 feedColsForContentWidth），
+     每条 `.feed-col` 是纵向 flex——卡片 i%K 轮转入列、列内自然堆叠（行距=gap）。
+   · **卡高＝内容自然高度**：卡片不再锁高（`--feed-card-h` 退场），「该多高就多高」；
+     「别有空隙」由卡内 0 死空间（responsive 闸 R-D1）与列内零空档（构造使然）共同保证。
+   · 旧 grid 轨道语义（auto-fill 兜底 / repeat(var(--feed-cols), minmax(0,1fr))）整体退役：
+     列宽算式 `calc((100% − (K−1)×gap)/K)` 与 feedCardWidthFor 同式，单一真源不变。 */
+.feed-window-pad {
+  pointer-events: none;
+}
+.feed-list {
+  display: flex;
+  justify-content: center;
+  gap: var(--feed-row-gap);
+}
+/* 等宽列：宽度算式与 feedCardWidthFor 同式（列 = (内容宽 − (K−1)×gap)/K）。
+   min-width:0 防 flex 子项被长内容撑破；卡片 width:100% 铺满列 ⇒ 「卡宽 = 列宽」不变量不变。 */
+.feed-list > .feed-col {
+  flex: 0 0 auto;
+  width: calc((100% - (var(--feed-cols, 1) - 1) * var(--feed-row-gap)) / var(--feed-cols, 1));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--feed-row-gap);
+}
+
+/* ── 单列档：**铺满网格**（十三轮，2026-10-01）──────────────────────────────────
+   栗子：「某种宽度下出现空隙……这种两侧的空隙不允许，以后不允许再看到」⇒ 单列档卡宽
+   = 网格宽（不再收 793 居中），旧「对称页边距 ≤72px/侧」（十轮 R4b）与 09-25「单列极限
+   793」一并作废（丁D1 登记见规格十三轮追加）。793 只剩一个语义＝多列档列数反解的上界
+   （`--feed-card-max` 保留为该界的 token）。频道头/偏好条不再收宽——与卡片同为网格宽，
+   「头 ≡ 卡」天然成立。⚠ 网格 ≤793 的窄档本来就走本算式（铺满），行为不变；
+   网格 ∈ (793, 936) 的回退段是本条唯一的行为变化（793→828–935）。 */
+
+/* 卡片铺满自己的列（十二轮改选择器：卡在 .feed-col 里）：
+   · 多列档：列 = (网格 − (n−1)gap)/n，列数规则保证卡宽 ≥ 460（十轮 T1 下限）；
+   · 单列档：列 max-width: 793 ⇒ 卡宽 = min(网格, 793)，余量成对称页边距。
+   ⚠ `width: 100%` 必须有：不带它时 flex item 的卡片会收缩成 max-content。
+   ⚠ 用后代选择器（不是 `>`）：收藏夹展开的卡片外面还包一层 .folder-card-wrapper。 */
+.feed-col .card {
+  width: 100%;
+}
+
+.channel-entering .card {
+  animation: channel-enter var(--motion-slow) var(--ease-soft) both;
+}
+@keyframes channel-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .channel-entering .card {
+    animation: none;
+  }
+}
+
+/* --- 头像骨架屏（预加载占位，静态不闪动 —— 任务书要求，且避免 infinite 动画拖累合成） --- */
+.avatar-wrap {
+  display: inline-flex;
+  position: relative;
+}
+.avatar-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--card-border, rgba(255, 255, 255, 0.08));
+}
+
+/* --- 点踩淡出动画（不改变顺序，仅视觉消失） --- */
+.card.dismissing {
+  animation: card-fade-out var(--motion-slow) var(--ease-soft) forwards;
+  pointer-events: none;
+}
+@keyframes card-fade-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* --- 卡片 --- */
+.card {
+  background: var(--glass-gradient);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  padding: 20px;
+  /* 十二轮（块八）：**卡高＝内容自然高度**——`height: var(--feed-card-h)` 定高退场，
+     「该多高就多高」；0 死空间由构造保证（没有槽位就没有空档可填），
+     responsive 闸 R-D1（卡盒高 − 内容栈高 ≤ 4px）钉住，谁把槽位/min-height 加回来谁红。 */
+  box-sizing: border-box;
+  box-shadow: var(--glass-highlight-top), var(--glass-highlight-bottom), var(--glass-shadow);
+  transition:
+    transform var(--motion-base) var(--ease-geometry),
+    border-color var(--motion-fast) var(--ease-soft),
+    background var(--motion-fast) var(--ease-soft);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.card.is-open-source,
+.card.is-open-source:hover {
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+  transition: none;
+  box-shadow: var(--glass-highlight-top), var(--glass-highlight-bottom), var(--glass-shadow);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent-gradient);
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-soft);
+}
+
+.card:hover {
+  background: var(--glass-gradient-hover);
+  border-color: rgba(184, 153, 255, 0.35);
+  box-shadow:
+    var(--glass-highlight-top),
+    var(--glass-highlight-bottom),
+    var(--glass-shadow),
+    0 0 0 1px rgba(184, 153, 255, 0.25);
+  transform: translateY(-4px);
+}
+.card:hover::before {
+  opacity: 1;
+}
+
+/* 卡片已点赞标记 */
+.card-liked {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 0.85rem;
+  opacity: 0.75;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 点踩留卡：只把正文收一层，不加任何额外控件；撤销 = 打开详情再点一次踩 */
+.card.ignored .summary,
+.card.ignored .reason-clamped,
+.card.ignored .repo-name,
+.card.ignored .repo-owner,
+.card.ignored .card-meta,
+.card.ignored .card-tags,
+.card.ignored .card-subtitle {
+  opacity: 0.55;
+}
+
+/* 卡片头部 */
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  background: var(--accent-light);
+  border: 1px solid var(--border);
+}
+
+/* 头像加载失败兜底：首字母色块（GithubAvatar onError 渲染），同一 owner 色相恒定 */
+.avatar-fallback {
+  display: inline-block;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.repo-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 0.92rem;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.repo-owner {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  /* G-12：长 owner（实测 29 字）此前无省略号也无收缩约束，会把 .repo-name 挤成 0 宽 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.repo-sep {
+  color: var(--text-muted);
+  margin: 0 1px;
+  flex-shrink: 0;
+}
+.repo-name {
+  font-weight: 700;
+  color: var(--accent-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.repo-link:hover .repo-name {
+  text-decoration: underline;
+}
+
+.card-subtitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  max-height: 1.35em;
+}
+/* P0a：subtitle 子项禁收缩（「11个月前」曾被压到 13px 宽竖排 83px 高） */
+.card-subtitle > * {
+  flex-shrink: 0;
+}
+
+.source-badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.source-trending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+.source-bigbro {
+  background: rgba(139, 92, 246, 0.12);
+  color: #c4b5fd;
+}
+.source-search {
+  background: rgba(59, 130, 246, 0.12);
+  color: #93c5fd;
+}
+
+/* 频道徽章（当前频道之外的归属；与 source-badge 同级视觉语言：低饱和紫底 + 亮紫文字） */
+.card-badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.7rem;
+  background: var(--accent-light);
+  color: var(--accent-text);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* 通俗概括（**字号全站恒定 0.98rem**，十三轮 2026-10-01）：旧「流式字号」（0.98→0.81rem
+   随卡宽收缩）的唯一目的是「保一行 35 字」消槽位空白带——槽位已随十二轮退场，字号恒定后
+   窄卡摘要自然多排一行＝灵活（块八），字号全站统一＝统一。实测旧机制的非单调性（1400 档
+   556 卡字号 13.91px < 1275 档 494 卡的 16.66px＝「宽卡字更小」）正是栗子
+   「某些宽度字体异常变小」的机制（`D:/tmp/gt-r15-font.mjs` 可复跑）。 */
+.summary {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, var(--accent-light), transparent);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* 理由（十二轮起**全文自然流**）：内容契约 100–150 字是内容侧硬闸（`src/feed/checks.ts` G1 族）；
+   显示侧不再有行数/槽位/clamp——「该几行就几行」（块八：几行没有太大所谓，别有空隙）。
+   旧版 `min-height` 槽位（按 150 字上限算行数）与 p50 只占 2 行的结构性差，正是 09-26～09-30
+   三轮「异常空隙」的根因（规格十一轮追加 §五）；槽位退场即无此物。 */
+.reason-clamped {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  overflow-wrap: break-word;
+}
+
+/* 元信息条 */
+.card-meta {
+  display: flex;
+  align-items: center;
+  /* G-12：这里是全站唯一可长高的一行——换行后卡片内容超出 288px 定高，
+     被 .card{overflow:hidden} 把下一行 .card-tags 整行吃掉。锁单行，溢出交给各子项的省略号。 */
+  flex-wrap: nowrap;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stars {
+  color: var(--warning);
+  font-weight: 600;
+}
+.growth {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dim-badge {
+  background: var(--accent-light);
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+/* --- 详情弹窗 --- */
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 5vh calc(20px + env(safe-area-inset-right)) calc(5vh + env(safe-area-inset-bottom))
+    calc(20px + env(safe-area-inset-left)); /* G-06：配 viewport-fit=cover，避开刘海与小白条 */
+  overflow: visible;
+  overscroll-behavior: none;
+  background: transparent;
+}
+.detail-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+  animation: fadeIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.detail-overlay.is-from-card.is-open-playing::before {
+  animation: none;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.detail-mover {
+  /* 2026-09-23 同病清点：判**不改**。弹层是居中模态、内容是「详情正文 + 动作区」这一种版式，
+     行宽由正文自身（.detail-summary / 代码块）决定，不是 feed 那种"卡片被 1fr 拉满"的机制；
+     它自带 1200 的阅读版式口径（不跟着 feed 的列数走）。动它会牵动 detail-fly 飞入动画的起止矩形与手机档，不碰。 */
+  max-width: 1200px;
+  width: 100%;
+  max-height: 90vh;
+  position: relative;
+  z-index: 1;
+}
+.detail-mover.is-from-card {
+  transform-origin: top left;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.detail-mover.is-from-card.is-flying {
+  contain: paint;
+}
+
+/* ⭐ 十四轮 container-transform＋十六轮乙路线：关闭时飞回卡片的「那一块」＝真卡片 replica
+   （FeedCard 同源渲染）。fixed 定位在**源卡盒**（一步落位，动画期间不动），飞行只动
+   transform（translate+scale，零重排——字不再逐帧重折行）；transform-origin 必须 top left
+   （from 值的位移/缩放以卡盒左上角为基准反推）；z-index 压过 .detail-mover(1)，
+   t=1 视觉盒 == 布局盒 == 真卡盒 ⇒ 卸载交接不可感知。pointer-events:none：飞行 240ms 内点击
+   落到 overlay（正常关闭语义），replica 只是一条视觉轨道。 */
+.close-replica {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  transform-origin: top left;
+  will-change: transform;
+}
+
+.detail-card {
+  background: var(--detail-card-bg);
+  border-radius: 20px;
+  border: 1px solid var(--card-border-hover);
+  max-width: 1200px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 32px;
+  box-shadow:
+    var(--glass-highlight-top),
+    var(--glass-highlight-bottom),
+    0 24px 80px rgba(0, 0, 0, 0.5);
+  animation: detailEnter 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+  position: relative;
+}
+.detail-card.is-from-card {
+  animation: none;
+}
+/* 藏飞行中被拉长的滚动条。只许 overflow hidden，槽位靠 gutter 留着。
+   禁止 scrollbar-width:none——会拆掉槽位，飞/落两套折行。 */
+.detail-card.is-from-card.is-flying {
+  overflow-y: hidden;
+}
+
+/* 点赞成功：顶条从左 scaleX 扫过一次再淡出（方向2候选7点菜 A） */
+.like-flash-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent-gradient);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 3;
+  animation: like-flash-bar 0.7s ease forwards;
+}
+@keyframes like-flash-bar {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  35% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes detailEnter {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-overlay::before,
+  .detail-card {
+    animation: none;
+  }
+}
+
+.detail-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+
+.detail-close:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.detail-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.detail-repo {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* 十八轮（18-10 CI 红定位）：详情头 repo 行在长名卡（如 microsoft/graphrag）＋极窄视口/回退
+   字体下会裸溢出——基础 .repo-owner/.repo-name 的 nowrap 是为 feed 卡头配的（那里有
+   .repo-link 的 max-width:100% 收缩链），详情头没有宽度约束链，nowrap＝溢出无解。
+   实测 220px 强缩复现 .detail-header 溢出；320 档 CI 随机首卡撞长名即红（scrollWidth 303/270）。
+   修＝详情头内允许断行（owner/name 不再 nowrap），feed 卡头不动。 */
+.detail-repo .repo-owner,
+.detail-repo .repo-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.detail-repo .repo-name {
+  color: var(--accent-text);
+}
+
+.detail-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.detail-summary {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, var(--accent-light), transparent);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  /* P0a：详情弹窗 summary 永不超 2 行（350px 弹窗物理放不下 20-35 字一行） */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.detail-reason {
+  font-size: 1rem;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  white-space: normal; /* P0a：详情 reason 去 pre-wrap（.detail-detail 的 pre-wrap 保留，勿动） */
+  overflow-wrap: anywhere; /* G-07：长 URL/长 token 在 390 档撑破弹层（同 Agent 页 pre-wrap 块的既有正解） */
+}
+
+.detail-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-detail {
+  font-size: 0.95rem;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere; /* G-07：长 token 不破窄弹层 */
+  padding: 16px 20px;
+  background: linear-gradient(135deg, var(--accent-light), transparent);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+}
+
+/* ── 深度解读槽（二十轮 N1「详情整体呈现」，2026-10-06）────────────────────────
+   旧实现 detailCn 到位后区块从无到有插入＝「先其他内容、深度解读闪现推挤」。
+   新编排：槽位常驻（占位→内容/暂无 三态互斥），交接=高度一次性过渡（内联驱动）
+   ＋内容整体淡入。动画属性 ⊆ {transform, opacity}（α 合规）；height 过渡是
+   交接的那一笔布局变化，不属于打开/关闭飞行动画窗（scripts/gittok-detail-presentation-check.mjs
+   的判据管它：至多一次、必须带过渡、首帧占位在场）。 */
+.detail-deep-slot {
+  /* 容器本身无样式语义，只做高度交接的测量与过渡载体；高度动画由
+     FeedCard.tsx DeepReadSlot 的 useLayoutEffect 内联设置，不在此定义 transition。 */
+}
+
+.detail-detail-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(135deg, var(--accent-light), transparent);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.detail-loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.5;
+  animation: detailLoadingPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes detailLoadingPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.detail-detail-empty {
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--text-muted);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.detail-swap-in {
+  animation: detailSwapIn 240ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes detailSwapIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.detail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.detail-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.detail-topics .topic-tag {
+  font-size: 0.78rem;
+  padding: 4px 12px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap; /* G-07：390 档动作区需 ~410px > 可用 310px，不换行就横向溢出（动作项一个不减） */
+  gap: 10px;
+  align-items: center;
+}
+
+.action-btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  border: 1px solid var(--border);
+  transition: all var(--motion-base) var(--ease-soft);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-light);
+  /* 原：transform: scale(1.1); 方向2候选3点菜 J：悬停不再放大 */
+}
+.like-btn:active,
+.dislike-btn:active,
+.bookmark-btn:active {
+  transform: scale(1.08, 0.82);
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-flash-bar {
+    animation: none;
+    opacity: 0;
+  }
+  .like-btn:active,
+  .dislike-btn:active,
+  .bookmark-btn:active {
+    transform: none;
+  }
+}
+/* 赞/踩同一套按下态。原 .dislike-btn.active { opacity: 0.4 } 已废弃 */
+.like-btn.active,
+.dislike-btn.active {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.bookmark-btn.active {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: var(--warning);
+  color: var(--warning);
+}
+/* 文字按钮组（查看创作者 / GitHub 主页）：同尺寸描边按钮（对标 GitHub 主页按钮，38px/14px/10px 描边），
+   右对齐 —— creator-btn margin-left: auto 推到最右，open-btn 紧随其后（gap 10px） */
+.creator-btn,
+.open-btn {
+  width: auto;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.creator-btn {
+  margin-left: auto;
+}
+.creator-btn:hover,
+.open-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Topic 标签 */
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.topic-tag {
+  font-size: 0.72rem;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.topic-tag:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* --- 卡片标签：固定单行高度（chip 实测 25.08px，含 border；26px 保险不裁切），保证全站卡片等高 --- */
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  /* 列距 4px（chip 间距）、**行距 8px**：万一真换行，第二行被推到 26px 裁切线以下 ⇒ 不露半截。
+     （旧写法 gap:4px 时第二行从 26−(chip 高 20 + 4) = 2px 处开始 ⇒ 露出 2px 残片，
+      观感就是「排版坏了」；八轮把「行数自适应 + 槽位估算」与这条兜底一起做，
+      让「换行」既不发生（槽位）、也不难看（行距）。） */
+  column-gap: 4px;
+  row-gap: 8px;
+  margin-top: 4px;
+  height: 26px;
+  overflow: hidden;
+}
+
+.tag-chip {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-weight: 500;
+  background: var(--accent-light);
+  color: var(--accent-text);
+  border: 1px solid transparent;
+}
+.tag-chip.tag-llm {
+  background: rgba(139, 92, 246, 0.1);
+  color: #c4b5fd;
+}
+.tag-chip.tag-github {
+  background: rgba(59, 130, 246, 0.1);
+  color: #93c5fd;
+}
+.tag-chip.tag-language {
+  background: rgba(34, 197, 94, 0.1);
+  color: #86efac;
+}
+.tag-chip.tag-more {
+  background: var(--card-bg);
+  color: var(--text-muted);
+}
+
+/* --- 收藏夹选择器 Popover --- */
+/* 收藏夹选择器遮罩：全屏半透明 + 居中（替代原挂在动作条上的 absolute 乱飘定位） */
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: picker-in var(--motion-fast) var(--ease-soft);
+}
+
+@keyframes picker-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.collection-picker {
+  position: static;
+  width: min(360px, 92vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--glass-gradient);
+  border: 1px solid var(--card-border-hover);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  transform: none;
+}
+
+.picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.picker-close {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  transition: all var(--motion-fast) var(--ease-soft);
+  display: inline-flex;
+  align-items: center;
+}
+.picker-close:hover {
+  background: var(--accent-light);
+  color: var(--text);
+}
+
+.picker-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.picker-empty {
+  text-align: center;
+  padding: 16px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-soft);
+  font-size: 0.85rem;
+}
+.picker-item:hover {
+  background: var(--accent-light);
+}
+
+.picker-item input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.picker-item-name {
+  flex: 1;
+  /* G-12：长收藏夹名此前会把右侧计数挤出容器 → 给收缩下限与省略号 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.picker-item-count {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.picker-create {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.picker-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  outline: none;
+}
+.picker-input:focus {
+  border-color: var(--accent);
+}
+
+.picker-create-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-soft);
+}
+.picker-create-btn:hover {
+  opacity: 0.85;
+}
+.picker-create-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- 收藏 Tab --- */
+.collections-header {
+  padding: 12px 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.collections-stats {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.collection-folder {
+  margin-bottom: 28px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.folder-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-soft);
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.folder-header:hover {
+  background: var(--accent-light);
+  border-radius: var(--radius-sm);
+}
+
+.folder-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  transition: transform var(--motion-base) var(--ease-geometry);
+}
+.folder-chevron.open {
+  transform: rotate(90deg);
+}
+
+.folder-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.folder-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  /* G-12：长名字此前会把「删除」按钮挤出可视区（同 .picker-item-name 那条） */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.folder-delete {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: all var(--motion-fast) var(--ease-soft);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+}
+.folder-header:hover .folder-delete {
+  opacity: 1;
+}
+.folder-delete:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+}
+
+.folder-cards {
+  padding: 0 8px 8px;
+}
+
+.folder-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.folder-card-wrapper {
+  position: relative;
+}
+
+.folder-card-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-soft);
+  border: 1px solid var(--border);
+}
+.folder-card-wrapper:hover .folder-card-remove {
+  opacity: 1;
+}
+.folder-card-remove:hover {
+  background: var(--danger);
+  color: #fff;
+}
+/* G-05：触摸端没有 hover，上面两条显形规则永不触发 → 手机上收藏夹删不掉、卡片移不出。
+   只在「无悬停能力」的设备上常显，桌面档行为一字不变。 */
+@media (hover: none) {
+  .folder-delete,
+  .folder-card-remove {
+    opacity: 1;
+  }
+}
+/* 键盘 Tab 到也要看得见（不依赖 hover） */
+.folder-delete:focus-visible,
+.folder-card-remove:focus-visible {
+  opacity: 1;
+}
+
+.collection-create-btn {
+  display: block;
+  margin: 20px auto;
+  padding: 12px 28px;
+  border-radius: 24px;
+  background: var(--accent-gradient);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: opacity var(--motion-fast) var(--ease-soft);
+}
+.collection-create-btn:hover {
+  opacity: 0.85;
+}
+
+/* 旧「大牛页」样式已随 bigbros 语义退役移除（2026-09-05，无 JSX 引用的死样式） */
+
+/* --- 搜索栏（玻璃化：rgba(28,25,41,0.45) + card-border；聚焦 accent + 克制外发光） --- */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.search-input {
+  flex: 1;
+  padding: 12px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: 28px;
+  font-size: 0.95rem;
+  background: rgba(28, 25, 41, 0.45);
+  color: var(--text);
+  outline: none;
+  transition: all var(--motion-fast) var(--ease-soft);
+  font-family: var(--font-serif);
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+.search-clear {
+  padding: 8px 14px;
+  color: var(--text-muted);
+  font-size: 1rem;
+  transition: color var(--motion-fast) var(--ease-soft);
+  display: inline-flex;
+  align-items: center;
+}
+.search-clear:hover {
+  color: var(--text);
+}
+
+/* --- 搜索空状态（任务书 E：推荐词 chips + 分类直达 + 热门项目预览） --- */
+.search-empty-title,
+.search-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+.search-empty-title::before {
+  content: "";
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent-gradient);
+  flex-shrink: 0;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.search-chip {
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  background: rgba(28, 25, 41, 0.55);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.search-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.cat-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.search-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--card-border);
+  background: rgba(28, 25, 41, 0.55);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.search-cat:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-light);
+}
+.cat-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-text);
+}
+
+.search-chips,
+.search-cats,
+.search-hot {
+  margin-bottom: 28px;
+}
+.search-creators {
+  margin-bottom: 28px;
+}
+/* 二轮 G6（2026-09-23）：搜索空态与主信息流**同一内容区上限**——
+   上限同 --max-width、内距同 24px（旧况预览走 .main 直接内距 20px，比主信息流宽出一截）。
+   ⚠ 六轮 G3（2026-09-25）：内容区上限同 ≠ 列数同。预览页**无侧栏**，可用宽更大，
+   同视口可能比主信息流多一列（1500×900 实测：主 1×793 / 预览 2×690）。这是容器差，不是 bug。
+   ── 二十三代追加（2026-10-08，B10 实错修正）：搜索/Agent 已并入与首页同一个 1866 壳，
+   本容器住在 .feed-content（内距 24）之内——G6 成文的「内距同 24px」至此字面成立：
+   撤掉自身的横向 24px（此前 .main 24＋本容器 24＝48 双内距，卡 769≠首页 793），
+   max-width 一并撤销（壳内容区已是 1650 口径）。列数规则与主信息流同源同帧（G3 的
+   「可能多一列」容器差随壳统一自然消失）。 */
+.search-empty-unified {
+  max-width: none;
+  padding: 20px 0 32px;
+}
+
+/* --- 状态显示 --- */
+.status {
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--text-muted);
+}
+.status.error {
+  color: var(--danger);
+}
+.status .hint {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+
+/* 创作者页关注提示（复用 hint 视觉参数：muted 小字） */
+.creator-follow-hint {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* --- 加载动画 --- */
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 14px;
+}
+.spinner.small {
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+  margin: 0;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- 无限滚动 sentinel --- */
+.section-sentinel {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0;
+  overflow-anchor: none;
+}
+.section-end-hint {
+  text-align: center;
+  padding: 28px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* --- AI 对话占位 --- */
+.chat-placeholder {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-secondary);
+}
+.chat-icon {
+  font-size: 3rem;
+  margin-bottom: 16px;
+}
+.chat-placeholder h2 {
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+.chat-examples {
+  list-style: none;
+  text-align: left;
+  display: inline-block;
+  margin: 16px auto;
+  font-size: 0.9rem;
+}
+.chat-examples li {
+  padding: 6px 0;
+  color: var(--text-secondary);
+}
+.chat-hint {
+  margin-top: 20px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+.chat-hint code {
+  background: var(--card-bg);
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+/* --- 底部 --- */
+.footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--glass-bg);
+}
+
+/* --- 响应式 --- */
+@media (max-width: 768px) {
+  :root {
+    --header-h: 54px;
+  }
+  .header-inner {
+    padding: 0 12px;
+    gap: 10px;
+    height: var(--header-h);
+    display: flex;
+  }
+  .tabs {
+    flex: 1;
+  }
+  .logo {
+    font-size: 1.1rem;
+  }
+  .logo-text {
+    font-size: 1.1rem;
+  }
+  .tab {
+    padding: 6px 14px;
+    font-size: 0.82rem;
+  }
+  .main {
+    padding: 16px 12px 24px;
+  }
+  /* G-13：桌面 24px 32px 内距在窄档白吃 64px（390 档实测卡宽只剩 268px = 68.7% 视口）
+     → 左右内距交给 .main 的 12px，卡片宽度回到视口 90% 以上；桌面档不动 */
+  .feed-content {
+    padding: 12px 0;
+  }
+  .feed-list {
+    /* 十二轮：手机档只收紧行距（12px）；列宽由 .feed-col 的算式天然为 100%（K=1），
+       「占满整行是既有设计」由算式自动成立，不再需要 grid 覆写。 */
+    --feed-row-gap: 12px;
+  }
+  .card {
+    padding: 16px;
+  }
+  /* ⚠ 九轮：这里曾写死 `.summary { font-size: 0.92rem }`（手机档「按设计收窄」的一部分）。
+     十三轮起摘要字号恒定 0.98rem（流式变量 --feed-summary-font 已退役），这条更不许回来。
+     卡内距 16px 保留 —— 它是 chrome=61（FEED_CARD_CHROME_MOBILE）的几何依据。 */
+  .detail-card {
+    padding: 24px 20px;
+  }
+
+  /* 关注成功气泡：窄屏按钮右侧可能溢出视口，改回按钮下方（净空带足够容纳两行） */
+  .creator-follow-toast {
+    left: 0;
+    top: calc(100% + 8px);
+    transform: none;
+    white-space: normal;
+    font-size: 0.8rem;
+    animation:
+      toast-fade 0.3s ease-out,
+      toast-fade-out 0.25s ease-in 2.25s forwards;
+  }
+
+  /* --- 移动端适配（底栏 + 频道抽屉，任务书方案 A） --- */
+  /* P0a：subtitle 移动端收紧（防换行撑高卡片） */
+  .card-subtitle {
+    gap: 6px;
+    font-size: 0.68rem;
+  }
+  .source-badge {
+    padding: 1px 6px;
+  }
+  /* 侧栏（首页 + 我的页）移入抽屉/me-tabs —— 塌缩态见文件后段
+     「@media (max-width: 768px) .sidebar 塌缩」块：那条必须排在 `.sidebar` 基础态**之后**
+     （同优先级晚者胜）。四轮 T3 删除了 icon-only rail 的 `@media (max-width:900px)` 块后，
+     768 档只剩这一条 `.sidebar` 规则命中，顺序风险随之消失——保留说明以防将来再插形态块。 */
+  /* T2: ☰ 抽屉开关 */
+  .drawer-toggle {
+    display: flex;
+  }
+  .drawer-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 30;
+  }
+  .drawer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 250px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    padding: calc(64px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); /* G-06 安全区 */
+    overflow-y: auto;
+    /* 四轮 T2（乙B6）：抽屉是**导航列**，与侧栏同一规格——不出条 + 底缘渐隐。
+       理由同 `.sidebar` 基础态那条注释：导航项不参与折行，锁①的本义不适用；
+       抽屉宽只有 250px，8px 槽会明显挤掉文字的可用宽。 */
+    scrollbar-width: auto; /* 显式回退，防误落 none（锁①） */
+    mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+    /* 二轮 G4（2026-09-23）：抽屉与底栏/顶栏同一观感——不透明 --header-bg。
+       半透明玻璃底会让底层卡片正文透出来（栗子④同一条投诉的抽屉版）。 */
+    background: var(--header-bg);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    transform: translateX(-100%);
+    transition:
+      transform var(--motion-base) var(--ease-geometry),
+      visibility 0s linear var(--motion-base);
+    /* G-12：关闭态此前仍可被 Tab 进去（只靠 transform 移出视口）→ 补 visibility 收掉焦点可达性，
+       延迟与滑出动画同时长是为了不打断它；打开态下面那条把延迟清零。 */
+    visibility: hidden;
+  }
+  .drawer::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+  .drawer.open {
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform var(--motion-base) var(--ease-geometry),
+      visibility 0s linear 0s;
+  }
+  /* 抽屉内频道项触控目标（≥44px） */
+  .drawer .side-item {
+    padding: 12px 10px;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  /* T3: 底部导航 */
+  .bottom-bar {
+    display: flex;
+    /* 三轮 T1：底栏在场的终态（基础态里的 opacity:0/translateY(10px) 是它的退场终点，
+       两条合起来构成「跨 768 时淡出上移／淡入下落」的完整路径）。
+       几何（position/height/底色/描边）已提到基础态——跨断点时它们不该变。
+       底色是二轮 G4 的既有决定：与顶栏同一 token（--header-bg，不透明），
+       旧值 rgba(26,22,44,.72) 会让卡片正文透过底栏可读（实测 700×620 截图）。 */
+    opacity: 1;
+    transform: none;
+    padding-bottom: env(safe-area-inset-bottom); /* 需 viewport-fit=cover 才不为 0（G-06 已补） */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .bottom-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color var(--motion-base) var(--ease-soft);
+  }
+  .bottom-item.active {
+    color: var(--accent-text);
+  }
+  /* 底栏遮挡兜底：内容区底部留白 + footer 隐藏 */
+  .main {
+    padding-bottom: 70px;
+  }
+  .footer {
+    display: none;
+  }
+  /* T5: 顶栏 tabs 移入底栏（header-inner 保持 flex 现状，☰ 顺延） */
+  .tabs {
+    display: none;
+  }
+  /* T4: 我的页移动端子视图标签（替代 me-sidebar） */
+  .me-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 10px 12px;
+    overflow-x: auto;
+  }
+  .me-tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all var(--motion-base) var(--ease-soft);
+  }
+  .me-tab.active {
+    background: var(--accent-gradient);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 2px 12px var(--accent-glow);
+  }
+}
+
+/* ── 侧边栏折叠态（icon-only navigation rail, 769–900px）已于 2026-09-24 四轮 T3 **整体删除** ──
+   栗子 2026-09-24 图3 反馈：「明明有足够大的空间却没有中文说明只有图标」。四轮先出两版注入截图对比
+   （`D:/tmp/gt-layout/r4/shots/inj_t3v1_*`＝取消 rail｜`inj_t3v2_*`＝extended rail 132px），
+   读数见 `D:/tmp/gt-layout/r4/设计pass/inj-t3v{1,2}.json`，**定版取「取消 rail」**，理由（按〇块判据）：
+     ① **设计融合（删除测试）**：删掉这一整块后，769–900 与 >900 走**同一套**（玻璃盒 + 文字项
+        + --sidebar-inset 24）——全站导航只剩一个形态。extended rail 反而新增第三个宽度
+        （64/132/192）与第三套字号（11px），跨 900 变成三段形变。
+     ② **可读性**：extended rail 的 11px 短标签低于站内其余导航字号（宽档 15.64px、抽屉 14px，
+        底栏 10px 是手机特例）；本方案用 15.64px，与宽档同源。
+     ③ **落地约束核对**：769 档实测网格 **497px ≥ FEED_COL_MIN 480**（余量 17px）
+        ⇒ 不触发「取消 rail 致 769–900 卡宽 <480 则该方案作废」的停手条件。
+     ④ 代价如实记：内容列比 rail 态窄 140px（826 档网格 694→554；554px ＝ 33 汉字，仍在
+        考证可读区间 22–38 内）。这是「给中文」的直接代价。
+   ── 连带改到的闸/预期表（修内容必须同时修闸）──
+     · `scripts/gittok-responsive-check.mjs`：`EXPECT_DESKTOP` 的 **844x390 卡宽 700→572（容量 30 字）**、
+       **900x800 卡宽 700→628（容量 33 字）**；`iconMode`（w≤100 判定）随之恒 false，
+       原「图标栏触控 ≥44 / 有可访问名 / 分组短横线」三条改为**新形态断言**（见闸内注释）。
+     · `scripts/gittok-visual-check.py`：`OBSERVE_CHECKS_ICON`（880×900 的 11 项图标栏清单）
+       整段按新形态重写为「侧栏（带文字）清单」。 */
+
+@media (max-width: 480px) {
+  .tab {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+  }
+  .card-meta {
+    gap: 10px;
+    font-size: 0.76rem;
+  }
+}
+
+/* ── 侧栏塌缩态（≤768 手机档；2026-09-23 三轮 T1，甲A1）──
+   **为什么不用 display:none**：跨 768 时侧栏（宽度 64 + 左边距 12 ＝ 76px）一帧内消失，
+   内容列跟着瞬移 107px（实测 smooth-before.json：768 档起跳帧跳变 768px 的底栏、
+   卡片宽 744→637）。而 `display:none` 的元素没有「变化前样式」，@starting-style 也接不上——
+   宽度路径是断的。
+   改成「仍在渲染树里、但塌成 0 宽 0 边距 + visibility:hidden」：
+     · width/margin-left/padding 都是长度属性，永远可插值 → **两个方向都有连续路径**，
+       与 `.sidebar` 基础态的 transition 配合成一条完整的宽度动画；
+     · visibility:hidden 在可达性树与焦点序里与 display:none 等效（闸的 vis() 判据也是 visibility）；
+     · width:0 + overflow:hidden → 不占位、不可见（.feed-layout 是 flex，0 宽项不贡献宽度）。
+   ⚠ `--sidebar-vis-delay` 让 visibility 在「塌缩动画播完之后」才生效（收起时看得见过程），
+     反向（展开）时基础态的缺省值 0s 让它立刻可见——不会出现「动画播到一半才现身」。
+   ⚠ 位置：必须排在 `.sidebar` 基础态**之后**（四轮 T3 前是「必须在图标栏块之后」）——768 档同优先级，
+     晚者胜；改前是 display:none 所以无此冲突。 */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 0;
+    margin-left: 0;
+    padding: 0;
+    visibility: hidden;
+    --sidebar-vis-delay: var(--motion-base);
+  }
+}
+
+/* --- 创作者页（任务书 B：创作者入口/关注体系） --- */
+.repo-owner-btn {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-soft);
+}
+.repo-owner-btn:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.creator-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+  /* 页面入场动画（只入场，不打扰返回）；位移克制 ≤6px、250ms ease */
+  animation: creator-enter var(--motion-base) var(--ease-soft);
+}
+
+@keyframes creator-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.creator-back {
+  padding: 6px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+  margin-bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.creator-back:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.creator-header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px;
+  /* 26px：关注成功气泡从按钮下落入这 26px + 18px 内边距的净空带，不压卡片列表 */
+  margin-bottom: 26px;
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+.creator-avatar {
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+  flex-shrink: 0;
+  border: 1px solid var(--card-border);
+}
+
+.creator-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.creator-name-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.creator-name {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.creator-github {
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: var(--accent-light);
+  border: 1px solid var(--border);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all var(--motion-fast) var(--ease-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.creator-github:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.creator-follow-btn {
+  padding: 8px 22px;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+  width: fit-content;
+  /* 「+ 关注」⇄「已关注」宽度一致：切换状态不再引起 header 抖动 */
+  min-width: 112px;
+  text-align: center;
+}
+
+/* 关注成功气泡：锚定在关注按钮右侧（桌面端按钮右侧是 header 大片空白，与卡片列表零接触），
+   不占文档流、不遮任何内容；「N 个项目」计数已上移到按钮上方，落点无遮挡。
+   2.5s 自动退场：入场浮起淡入 + 延迟淡出（2026-09-05 重设计，替代 fixed 全屏居中横幅） */
+.creator-follow-wrap {
+  position: relative;
+  align-self: flex-start;
+}
+
+.creator-follow-toast {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 220;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 11px;
+  background: var(--glass-gradient);
+  border: 1px solid var(--card-border-hover);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  max-width: calc(100vw - 48px);
+  animation:
+    toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    toast-out 0.25s ease-in 2.25s forwards;
+}
+
+.creator-follow-toast .toast-check {
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -50%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translate(-4px, -50%);
+  }
+}
+
+@keyframes toast-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toast-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.creator-follow-btn.following {
+  background: var(--accent-gradient);
+  border: none;
+  color: #fff;
+}
+.creator-follow-btn.following:hover {
+  opacity: 0.85;
+}
+.creator-follow-btn.followed {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.creator-follow-btn.followed:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.creator-count {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.creator-projects .feed-list {
+  margin-top: 0;
+}
+
+/* --- 我的-关注 / 搜索页：创作者卡片列表（任务书 B；任务书 F 改两列网格，与 .feed-list 同语言） --- */
+.creator-list {
+  display: grid;
+  /* 2026-09-23：两列 → 「按最小内容宽自动降列」。原来死写 repeat(2,1fr)：单列带（内容区收到 688px）里
+     每列只剩 312px，而创作者条的最小内容宽实测 ≈331px（头像 + 名字 + 三项计数 + 按钮，除名字外都
+     flex-shrink:0）→ 两列必然横向溢出（闸在 844 档实测 scrollWidth 659 > clientWidth 640 抓到的就是这个）。
+     改成 minmax(min(340px,100%),1fr) 后：轨道 ≥340px 才出第二列，窄了自动降一列，永不溢出。
+     ⚠ 这与 feed 卡那条「填满行」相反，是因为读者条的最小内容宽是**硬约束**（硬挤就是叠字），
+     而 feed 卡的摘要本来就有省略号，可以收窄。 */
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+/* G-08：子项除名字外全 flex-shrink:0，≤768 两列必溢出叠字（「我的-关注」与搜索页创作者共用此类） */
+@media (max-width: 768px) {
+  .creator-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* 创作者条（四轮 2026-09-24 随 feed 卡同因同治）：与 feed 卡同一原则——**铺满自己的轨道**。
+   旧写法给子项套了「上限 + 居中」，是「轨道 1fr + 卡限宽」那一族的补丁，四轮撤掉；
+   创作者条在自己的网格里同理铺满（轨道内不留空）。
+   ⚠ 七轮订正：`--feed-card-max` **没有**被删除——十三轮起它是**多列档列数反解的上界** token
+   （旧「单列档轨道上限 793」语义已废，见 :root 处的口径）。这里说的是「创作者条**不用**它」，不是「它不存在」；别照旧注释去删常量。
+   ⚠ `width: 100%` 必须有：不带它时 grid item 会收缩成 max-content（实测塌成 394/371/364px）。
+   ⚠ 只给 >768（≤768 的 1fr 让行占满，与手机档设计一致）。 */
+@media (min-width: 769px) {
+  .creator-list > .creator-item {
+    width: 100%;
+  }
+}
+
+.creator-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.creator-item:hover {
+  border-color: var(--card-border-hover);
+  box-shadow: var(--shadow-card);
+}
+
+.creator-item-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  border: 1px solid var(--card-border);
+}
+
+.creator-item-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creator-item-count {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.creator-item-github {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--accent-light);
+  border: 1px solid var(--border);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all var(--motion-fast) var(--ease-soft);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.creator-item-github:hover {
+  border-color: var(--accent);
+}
+
+/* 搜索创作者折叠开关（默认只展开前 4 位，防创作者霸屏挤掉项目卡） */
+.creator-toggle {
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.creator-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.creator-item-unfollow {
+  padding: 6px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.creator-item-unfollow:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* G-08（续）：单列后条目内部仍需约 353px > 窄档可用 302px → 让子项换行，动作项一个不减。
+   必须写在上面这几条基础声明之后，否则同特异度下会被基础规则盖掉。 */
+@media (max-width: 768px) {
+  .creator-item {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .creator-item-count {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* --- 数据备份/恢复工具区（P0b） --- */
+.storage-tools {
+  margin-top: 28px;
+  padding: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+.storage-tools-header {
+  margin-bottom: 8px;
+}
+.storage-tools-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.storage-tools-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+.storage-tools-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.storage-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 20px;
+  background: var(--accent-gradient);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity var(--motion-fast) var(--ease-soft);
+}
+.storage-tool-btn:hover {
+  opacity: 0.85;
+}
+.storage-tool-btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.storage-tool-btn-danger {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+.storage-tool-btn-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+}
+.storage-tool-btn-ghost:hover {
+  opacity: 0.7;
+}
+.storage-tool-file-input {
+  display: none;
+}
+.storage-import-panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+.storage-import-info {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+}
+.storage-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* --- Agent 接入页（第四 tab：让 Agent 直接使用 GitTok） --- */
+
+.agent-page {
+  /* 2026-09-23 口径订正：原注释写「与 .creator-page / .detail-card 同为 1200px，全站内容区宽度一致」
+     ——对 feed 页**不成立**（feed 内容区是 1500px，顶栏是 1650px）。实话是：全站内容区取三档，
+     1200 是「居中的单列页/弹层」这一档的共同值（另两档见 .feed-content 处的口径表）。 */
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  /* G-15：这里曾是「只在本页绕过 AA 问题」的局部补丁，现已提升为全站 token，故指向它 */
+  --agent-accent-text: var(--accent-text);
+}
+
+.agent-hero {
+  text-align: center;
+  padding: 28px 20px 8px;
+}
+.agent-hero h2 {
+  font-size: 1.7rem;
+  font-weight: 800;
+  margin: 0 0 8px;
+  text-wrap: balance;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.agent-hero-sub {
+  color: var(--text-secondary);
+  font-size: 0.98rem;
+  margin: 0 0 14px;
+}
+.agent-hero-sub b {
+  color: var(--text);
+}
+.agent-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.agent-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--accent-light);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.agent-section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1.05rem;
+  margin: 4px 0 12px;
+  color: var(--text);
+}
+
+.agent-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--glass-shadow);
+}
+
+.agent-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.agent-status-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1rem;
+  margin: 0;
+}
+.agent-status-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+.agent-status-running {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+}
+.spin {
+  animation: agent-spin 1s linear infinite;
+}
+@keyframes agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.agent-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success);
+  font-weight: 700;
+}
+.agent-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--warning);
+  font-weight: 700;
+}
+.agent-bad {
+  color: var(--danger);
+  font-weight: 700;
+}
+.agent-muted {
+  color: var(--text-muted);
+}
+.agent-retry {
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--accent-light);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all var(--motion-fast) var(--ease-soft);
+}
+.agent-retry:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--card-border-hover);
+}
+.agent-retry:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 10 项 × 2 列 = 5 行整（此前 4 列会把末行剩 2 格空白，且 253px 单元格装不下
+   「MCP 单文件（CDN）200 782KB，零依赖」，实测名称被截成「MCP 单文...」） */
+.agent-status-grid {
+  display: grid;
+  /* min(420px, 100%)：窄屏（容器 < 420px）时轨道跟着容器收，不然会横向溢出 */
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 8px;
+}
+.agent-status-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--card-border);
+  font-size: 0.86rem;
+}
+.agent-status-item.down {
+  border-color: rgba(239, 68, 68, 0.4);
+}
+.agent-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex: none;
+}
+.agent-status-item:not(.down) .agent-status-dot {
+  background: var(--success);
+}
+.agent-status-item.down .agent-status-dot {
+  background: var(--danger);
+}
+.agent-status-name {
+  flex: 1 1 auto;
+  /* 名称是这一行的标识，任何宽度下都不许截断（此前 4 列布局实测截成「MCP 单文...」） */
+  min-width: max-content;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 状态码收在行尾：所有行的 200 / ✗ 贴同一条右边线 */
+.agent-status-code {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.agent-status-note {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  text-align: right;
+}
+
+/* 2×2：4 张卡此前 3 列排成 3+1，第 4 张独占一行留 2/3 空白；
+   同时把卡片从 340px 放宽到 580px，代码块少折行
+   2026-09-23 同病清点（栗子「不要强行拉伸」）：判**不限宽**，实测为本机无头 Chrome 量值——
+     Agent 页内容宽 1200（1920/1400 档）→ 2 轨道 [593,593]，4 项填满、无空轨道；
+     内容宽 1052（1100 档）→ 2 轨道 [519,519]；内容宽 852（900 档）→ **1 轨道 [852]**，四项各占 852。
+   依据：本卡的正文是「代码块 + 两句短说明」，加宽减少折行（与 340→580 的初衷同向）；
+   加上限只会让两列不齐、代码块多折行。⚠ 唯一需要盯的是「条目数 < 轨道数」时 auto-fit 会收空轨道
+   把剩下的拉满（本页条目写死 4 条，改动时须重新判定）。 */
+.agent-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+  gap: 14px;
+}
+.agent-path {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--glass-shadow);
+}
+.agent-path-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.agent-path-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent-light);
+  color: var(--accent-text);
+  flex: none;
+}
+.agent-path-title h3 {
+  font-size: 1.02rem;
+  margin: 0;
+}
+.agent-path-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--agent-accent-text);
+  font-weight: 600;
+}
+.agent-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.agent-desc p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.agent-example {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+/* 换行不截断：示例里有整条 URL（最长一行 88 字符 ≈ 677px），
+   原 white-space:pre 在 311px 的卡里静默藏掉大半行（实测最坏 510px 不可见） */
+.agent-example code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agent-cmd {
+  color: var(--text-secondary);
+  font-style: normal;
+}
+.agent-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.agent-links a,
+.agent-resource {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--agent-accent-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.agent-links a:hover,
+.agent-resource:hover {
+  text-decoration: underline;
+}
+
+/* 2×2：同为 4 项，避免 3 列排成 3+1 的残缺行（与 .agent-paths 同节奏）
+   2026-09-23 同病清点：判**不限宽**。实测：内容宽 1200 → 2 轨道 [595,595]（4 项填满）；
+   内容宽 852（900 档）→ 1 轨道 [852]。依据同 .agent-paths；另 :2723 那条注释里
+   「AI 日报说明最长 560px」正是本栅格 1200 档实测卡宽 595px 的设计基准，加上限会改掉它。 */
+.agent-resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+  gap: 10px;
+}
+.agent-resource {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color var(--motion-fast) var(--ease-soft);
+}
+.agent-resource:hover {
+  border-color: var(--card-border-hover);
+  text-decoration: none;
+}
+.agent-resource > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.agent-resource b {
+  font-size: 0.92rem;
+}
+/* 允许折行：AI 日报说明最长 560px，窄屏只给 283px 时原先直接切掉一半 */
+.agent-resource small {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* 2026-09-23 同病清点：判**不限宽、保留 auto-fit**。这是「三步接入」步进器——整行三项等分是设计
+   意图（等分才读得出"三步"），与 feed 卡那条「长文本行不许拉伸」不是一回事；
+   每卡内文是短句、会自动折行，392px 与 276px 的阅读差别可忽略，反而留空轨道更差。
+   实测（本机无头 Chrome）：内容宽 1200（1920/1400 档）→ 4 轨道 [392,392,392,0]，3 项占 3 轨道、
+   第 4 条空轨道被 auto-fit 收掉 → 三项各 392px 铺满；内容宽 1052 → 3 轨道 [343,343,343]；
+   内容宽 852（900 档）→ 3 轨道 [276,276,276]。
+   这一条是「被 auto-fit 拉伸」的**已知实例**，判定为设计内，不改。 */
+.agent-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.agent-step {
+  display: flex;
+  gap: 12px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+.agent-step-n {
+  font-size: 1.3rem;
+  font-weight: 800;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  flex: none;
+  line-height: 1.2;
+}
+.agent-step b {
+  font-size: 0.92rem;
+}
+.agent-step p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.agent-verify {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 16px;
+  background: var(--accent-light);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+}
+.agent-verify-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.agent-verify code {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.agent-foot {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 4px 0 8px;
+}
+
+/* 键盘 focus 统一可见（此前只有浏览器默认 ring，与页面强调色不一致） */
+.agent-links a:focus-visible,
+.agent-resource:focus-visible,
+.agent-retry:focus-visible {
+  outline: 2px solid var(--agent-accent-text);
+  outline-offset: 2px;
+}
+
+/* --- G-14 / A11Y-04：全站键盘焦点环 ---
+   此前只有 Agent 页三条 :focus-visible，卡片/底栏/侧栏/tab/收藏全靠 UA 默认（深底上几乎看不见）。
+   只用既有 token，不引入新颜色。 */
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* --- G-11 / RESP-05：窄高档（横屏手机）---
+   667×375 实测可视带只有 267px。十二轮前这里锁卡高 210 + 理由 2 行；
+   定高退场后**自然高度**本身就是该档的正确值（该多高多高，滚动到达），
+   本媒体查询只保留留白收紧。 */
+@media (max-height: 560px) {
+  .main {
+    padding-top: 8px;
+  }
+  .feed-content {
+    padding-top: 0;
+  }
+}
+
+/* --- RESP-21 / G-12：减动效偏好兜底 ---
+   前面三条 prefers-reduced-motion 只覆盖了 13 个 @keyframes 里的 4 个（card-fade-out / spin /
+   agent-spin / creator-enter / toast-* / picker-in 全漏）。这里做全局兜底，
+   写在文件末尾以便盖过前面各处的 animation/transition 声明。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── ErrorBoundary 可恢复错误 UI（二十一轮 N5，2026-10-06）──
+   渲染崩溃的兜底呈现：可读、可恢复（重试/刷新），永不整树卸载紫屏。
+   配色全部取主题变量，深底单暖点缀语义不变。 */
+.crash-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 560px;
+  margin: 12vh auto;
+  padding: 24px 28px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+}
+.crash-fallback-overlay {
+  margin: 10vh auto;
+  max-width: 420px;
+}
+.crash-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+}
+.crash-message {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  word-break: break-all;
+  margin: 0;
+}
+.crash-actions {
+  display: flex;
+  gap: 10px;
+}
+.crash-actions button {
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border-hover);
+  background: transparent;
+  color: inherit;
+}
+.crash-actions button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}

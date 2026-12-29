@@ -25,6 +25,7 @@ async function main() {
   const options = parseCliArgs(process.argv.slice(2), {
     debug: { type: "boolean", default: false },
     "cache-first": { type: "boolean", default: false },
+    clean: { type: "boolean", default: false },
   });
   const logger = createLogger(SCOPE, { debug: options.debug });
   const debugArgs = options.debug ? ["--debug"] : [];
@@ -92,7 +93,7 @@ async function main() {
       await clearRootDataLink();
       await symlink(DATA_DIR, ROOT_DATA_LINK, process.platform === "win32" ? "junction" : "dir");
       linked = true;
-      await runPnpm(["--dir", "site", "build"], "03-build-site.log", "site", "构建 site");
+      await runPnpm(["--dir", "site", "build", ...(options.clean ? ["--clean"] : [])], "03-build-site.log", "site", "构建 site");
       if (!(await pathExists(path.join(SITE_DIST_DIR, "index.html")))) throw new Error("site 构建入口不存在");
       await rm(SITE_DIST_COPY, { recursive: true, force: true });
       await cp(SITE_DIST_DIR, SITE_DIST_COPY, { recursive: true });

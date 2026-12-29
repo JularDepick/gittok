@@ -674,7 +674,7 @@ export default function App({
     return applyFilter(withContent, seen, interactions, collections);
   }, [cards, tab, seen, interactions, collections]);
 
-  const sectionsBase = useMemo(
+  const sections = useMemo(
     () =>
       buildChannelSections({
         visibleCards,
@@ -691,15 +691,6 @@ export default function App({
       }),
     [visibleCards, preferences, seen, interactions, followingSet, frozenOrder, featuredProjects, cards, collections],
   );
-
-  const sections = useMemo(() => {
-    const dataDate = dataDateInfo.dataDateText.replace(/\(UTC\)$/, "");
-    return sectionsBase.map((section) => {
-      if (section.key !== "daily") return section;
-      const title = dataDate ? `每日 ${dataDate}` : section.title;
-      return { ...section, title, desc: title };
-    });
-  }, [sectionsBase, dataDateInfo.dataDateText]);
 
   // 当前频道内容（单频道独立渲染；点踩消失的卡不再渲染）
   const activeSection = useMemo(() => {
@@ -725,6 +716,13 @@ export default function App({
     if (!section || section.cards.length === 0) return null;
     return section;
   }, [sections, activeChannel, categoryProjects, followingSet, seen, interactions]);
+
+  const activeSectionWithDate = useMemo(() => {
+    if (!activeSection || activeSection.key !== "daily") return activeSection;
+    const dataDate = dataDateInfo.dataDateText.replace(/\(UTC\)$/, "");
+    const title = dataDate ? `每日 ${dataDate}` : activeSection.title;
+    return { ...activeSection, title, desc: title };
+  }, [activeSection, dataDateInfo.dataDateText]);
 
   const activeTotalCount = activeCategory
     ? (categoryProjects[activeCategory]?.length ?? 0)
@@ -870,7 +868,7 @@ export default function App({
                 {tab === "home" && (
                   <ProjectListView
                     sections={sections}
-                    activeSection={activeSection}
+                    activeSection={activeSectionWithDate}
                     activeChannel={activeChannel}
                     loading={loading}
                     error={error}

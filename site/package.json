@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
-    "build": "node scripts/clean-dist.mjs && nuxt generate && node scripts/finalize-dist.mjs",
+    "build": "node scripts/incremental-build.mjs --",
+    "build:clean": "node scripts/incremental-build.mjs -- --clean",
+    "build:raw": "node scripts/clean-dist.mjs && nuxt generate && node scripts/finalize-dist.mjs",
     "start": "node scripts/start-dist.mjs"
   },
   "dependencies": {

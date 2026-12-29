@@ -17,3 +17,5 @@
 构建目录为 `build/`,阶段日志按 `01-fetch-upstream.log` 至 `05-verify-pages.log` 排列;缓存命中时跳过下载阶段,阶段编号仍连续显示。最终 Pages 包复制到 `release/pages/`。
 
 构建期间会在仓库根临时建立 `data` 链接供站点构建读取元信息,结束或异常时移除;缓存命中模式下会先清理上次中断残留的链接或目录。
+| `--clean` | 透传给 site 构建,清理 `site/dist/` 并执行全量重建 |
+阶段日志按 `01-fetch-upstream.log` 至 `05-verify-pages.log` 排列;缓存命中时跳过下载阶段,阶段编号仍连续显示。site 构建默认增量,传入 `--clean` 时全量重建。

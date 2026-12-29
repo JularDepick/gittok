@@ -20,3 +20,5 @@ scripts/
 ├── finalize-dist.mjs    # 整理产物
 └── start-dist.mjs       # 本地静态服务
 ```
+| [incremental-build.md](./incremental-build.md) | 默认增量构建与全量重建入口 |
+├── incremental-build.mjs  # 默认增量构建

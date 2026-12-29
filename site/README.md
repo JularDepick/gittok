@@ -123,7 +123,7 @@ pnpm dev
 pnpm build
 ```
 
-`pnpm build` 依次执行清空 `dist/`、`nuxt generate`、整理产物到 `dist/` 根目录。产物入口为 `dist/index.html`。
+`pnpm build` 默认做增量构建:源码与构建信息未变化时复用 `dist/`,变化时重建并整理产物到 `dist/` 根目录。产物入口为 `dist/index.html`。传入 `--clean` 或运行 `pnpm build:clean` 时清空 `dist/` 并全量重建。
 
 ## 启动
 
@@ -193,7 +193,7 @@ pnpm build
 pnpm start
 ```
 
-根目录 `pnpm build` 要求已预先安装 `site/` 依赖(CI 在调用构建步骤前执行 `pnpm --dir site install --frozen-lockfile`),本地首次运行前也需先执行该安装命令;构建编排会清理 `build/` 后依次执行上游数据下载、分片生成、site 构建、Pages 组装与校验,最终复制到 `release/pages/`。阶段日志保存在 `build/logs/`,传入 `--debug` 时同步输出到控制台;完整脚本参数与职责见仓库根目录的 [scripts/README.md](../scripts/README.md)。
+根目录 `pnpm build` 要求已预先安装 `site/` 依赖(CI 在调用构建步骤前执行 `pnpm --dir site install --frozen-lockfile`),本地首次运行前也需先执行该安装命令;构建编排会清理 `build/` 后依次执行上游数据下载、分片生成、site 构建、Pages 组装与校验,最终复制到 `release/pages/`。site 构建默认增量,传入 `--clean` 可透传至 site 执行全量重建。阶段日志保存在 `build/logs/`,传入 `--debug` 时同步输出到控制台;完整脚本参数与职责见仓库根目录的 [scripts/README.md](../scripts/README.md)。
 
 开发者本地调试可在根构建传入 `--cache-first` 沿用本地已下载的上游数据;CI 工作流不得使用该标志,参数细节见 [build-release-pages.md](../scripts/build-release-pages.md)。
 

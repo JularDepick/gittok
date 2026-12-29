@@ -30,3 +30,4 @@ scripts/
 ├── verify-pages.mjs           # Pages 包校验
 └── lib/                       # 共享工具(详见 lib/README.md)
 ```
+- `--clean` 透传给 site 构建执行全量重建,CI 默认使用增量构建。

@@ -36,6 +36,7 @@ export default defineNuxtConfig({
   srcDir: "src/",
   pages: false,
   compatibilityDate: "2025-01-01",
+  experimental: { buildCache: true },
   css: ["~/styles/main.css"],
   app: {
     baseURL: "./",

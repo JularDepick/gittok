@@ -2317,13 +2317,23 @@ button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px 12px;
+  gap: 6px 0;
   text-align: center;
   padding: 20px;
   font-size: 0.78rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
   background: var(--glass-bg);
+}
+.footer-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+}
+.footer-updated-sep {
+  padding: 0 2px;
 }
 .footer a {
   color: var(--text-muted);
@@ -2335,6 +2345,7 @@ button {
 }
 .footer-sep {
   opacity: 0.5;
+  padding: 0 2px;
 }
 
 /* --- 响应式 --- */
@@ -2498,6 +2509,16 @@ button {
   /* 页脚为固定底栏预留安全空间 */
   .footer {
     padding: 16px 12px calc(70px + env(safe-area-inset-bottom));
+  }
+  .footer-details {
+    gap: 0 2px;
+  }
+  .footer-updated,
+  .footer-details {
+    flex: 0 0 100%;
+  }
+  .footer-updated-sep {
+    display: none;
   }
   /* T5: 顶栏 tabs 移入底栏（header-inner 保持 flex 现状，☰ 顺延） */
   .tabs {

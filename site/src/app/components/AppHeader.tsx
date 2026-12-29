@@ -1,5 +1,6 @@
 /* 顶部栏:品牌、主导航 tab 与移动端频道抽屉开关。 */
-import { GitTokLogo, Home, Menu, Search, User } from "../../shared/ui/icons.tsx";
+import { GitTokLogo, Menu } from "../../shared/ui/icons.tsx";
+import { APP_TABS } from "../navigation.ts";
 import type { Tab } from "../types.ts";
 
 interface AppHeaderProps {
@@ -16,20 +17,14 @@ export function AppHeader({ tab, onTabChange, onOpenDrawer }: AppHeaderProps) {
             <GitTokLogo />
           </h1>
           <nav className="tabs">
-            <button className={`tab${tab === "feed" ? " active" : ""}`} onClick={() => onTabChange("feed")}>
-              <Home size={16} />
-              首页
-            </button>
-            <button className={`tab${tab === "search" ? " active" : ""}`} onClick={() => onTabChange("search")}>
-              <Search size={16} />
-              搜索
-            </button>
-            <button className={`tab${tab === "me" ? " active" : ""}`} onClick={() => onTabChange("me")}>
-              <User size={16} />
-              我的
-            </button>
+            {APP_TABS.map(({ key, label, icon: Icon }) => (
+              <button key={key} className={`tab${tab === key ? " active" : ""}`} onClick={() => onTabChange(key)}>
+                <Icon size={16} />
+                {label}
+              </button>
+            ))}
           </nav>
-          {/* 移动端频道抽屉开关（桌面 display:none；桌面 grid 第三列自动落位） */}
+          {/* 移动端频道抽屉开关(桌面 display:none;桌面 grid 第三列自动落位) */}
           <button
             className="drawer-toggle"
             onClick={() => onOpenDrawer()}

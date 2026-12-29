@@ -1,5 +1,5 @@
 /* 我的视图:喜欢/收藏/关注子视图与数据备份工具区。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import type { Collection } from "../../../data/model/user.ts";
 import {
   ChevronRight,
@@ -7,21 +7,22 @@ import {
   Folder,
   Heart,
   Inbox,
-  Settings,
-  Star,
   ThumbsUp,
   Trash2,
   UserMinus,
   X,
 } from "../../../shared/ui/icons.tsx";
 import { GithubAvatar } from "../../../shared/ui/GithubAvatar.tsx";
-import { FeedCardMemo, type OpenCardHandler } from "../../feed/components/FeedCard.tsx";
-import { FeedVirtualList } from "../../feed/components/FeedVirtualList.tsx";
-import { buildColumnIndex, type FeedCardShape } from "../../feed/model/feed-layout.ts";
+import { SITE_BUILD_INFO } from "../../../shared/build-info.ts";
+import { ProjectCardMemo, type OpenCardHandler } from "../../projects/components/ProjectCard.tsx";
+import { VirtualProjectList } from "../../projects/components/VirtualProjectList.tsx";
+import { buildColumnIndex, type CardShape } from "../../projects/model/card-layout.ts";
+import { CATEGORY_CHANNELS } from "../../projects/model/channel-axes.ts";
 import type { UserBackup } from "../hooks/use-user-backup.ts";
+import { ME_VIEW_DEFS, type MeViewKey } from "../model/me-views.ts";
 import type { ResolvedTheme, ThemePreference } from "../../../shared/theme/theme.ts";
 
-export type MeViewKey = "liked" | "collections" | "following" | "settings";
+export type { MeViewKey } from "../model/me-views.ts";
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "system", label: "跟随系统" },
@@ -29,20 +30,25 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "暗色" },
 ];
 
+const PREFERENCE_OPTIONS: { value: string | null; label: string }[] = [
+  { value: null, label: "不指定" },
+  ...CATEGORY_CHANNELS.map((channel) => ({ value: channel.categoryLabel, label: channel.title })),
+];
+
 interface MeViewProps {
   meView: MeViewKey;
   onSelectView: (view: MeViewKey) => void;
   likedCount: number;
-  likedCards: FeedCard[];
+  likedCards: ProjectCard[];
   likedSet: ReadonlySet<string>;
   dislikedSet: ReadonlySet<string>;
   collections: Collection[];
   expandedCols: Record<string, boolean>;
   onToggleFolder: (colId: string) => void;
   folderCols: number;
-  folderShape: FeedCardShape;
+  folderShape: CardShape;
   folderColsRef: (el: HTMLElement | null) => void;
-  cardByRepo: Map<string, FeedCard>;
+  cardByRepo: Map<string, ProjectCard>;
   following: string[];
   followedCreators: { owner: string; count: number }[];
   onOpenDetail: OpenCardHandler;
@@ -55,6 +61,8 @@ interface MeViewProps {
   themePreference: ThemePreference;
   resolvedTheme: ResolvedTheme;
   onThemeChange: (preference: ThemePreference) => void;
+  preferredCategory?: string | null;
+  onPreferredCategoryChange: (categoryLabel: string | null) => void;
 }
 
 export function MeView({
@@ -83,88 +91,43 @@ export function MeView({
   themePreference,
   resolvedTheme,
   onThemeChange,
+  preferredCategory,
+  onPreferredCategoryChange,
 }: MeViewProps) {
   return (
-                  <div className="me-layout">
+    <>
+      <div className="me-layout">
                     <aside className="sidebar me-sidebar">
                       <div className="side-group-box">
-                        <button
-                          className={`side-item${meView === "liked" ? " active" : ""}`}
-                          onClick={() => onSelectView("liked")}
-                          aria-label="喜欢"
-                          title="喜欢"
-                        >
-                          <span className="side-icon">
-                            <ThumbsUp size={18} />
-                          </span>
-                          <span className="side-text">喜欢</span>
-                        </button>
-                        <button
-                          className={`side-item${meView === "collections" ? " active" : ""}`}
-                          onClick={() => onSelectView("collections")}
-                          aria-label="收藏"
-                          title="收藏"
-                        >
-                          <span className="side-icon">
-                            <Star size={18} />
-                          </span>
-                          <span className="side-text">收藏</span>
-                        </button>
-                        <button
-                          className={`side-item${meView === "following" ? " active" : ""}`}
-                          onClick={() => onSelectView("following")}
-                          aria-label="关注"
-                          title="关注"
-                        >
-                          <span className="side-icon">
-                            <Heart size={18} />
-                          </span>
-                          <span className="side-text">关注</span>
-                        </button>
-                        <button
-                          className={`side-item${meView === "settings" ? " active" : ""}`}
-                          onClick={() => onSelectView("settings")}
-                          aria-label="设置"
-                          title="设置"
-                        >
-                          <span className="side-icon">
-                            <Settings size={18} />
-                          </span>
-                          <span className="side-text">设置</span>
-                        </button>
+                        {ME_VIEW_DEFS.map(({ key, label, icon: Icon }) => (
+                          <button
+                            key={key}
+                            className={`side-item${meView === key ? " active" : ""}`}
+                            onClick={() => onSelectView(key)}
+                            aria-label={label}
+                            title={label}
+                          >
+                            <span className="side-icon">
+                              <Icon size={18} />
+                            </span>
+                            <span className="side-text">{label}</span>
+                          </button>
+                        ))}
                       </div>
                     </aside>
-                    <div className="me-content feed-content">
+                    <div className="me-content project-content">
                       {/* 移动端我的页子视图标签（桌面隐藏；替代 me-sidebar） */}
                       <div className="me-tabs">
-                        <button
-                          className={`me-tab${meView === "liked" ? " active" : ""}`}
-                          onClick={() => onSelectView("liked")}
-                        >
-                          <ThumbsUp size={15} />
-                          喜欢
-                        </button>
-                        <button
-                          className={`me-tab${meView === "collections" ? " active" : ""}`}
-                          onClick={() => onSelectView("collections")}
-                        >
-                          <Star size={15} />
-                          收藏
-                        </button>
-                        <button
-                          className={`me-tab${meView === "following" ? " active" : ""}`}
-                          onClick={() => onSelectView("following")}
-                        >
-                          <Heart size={15} />
-                          关注
-                        </button>
-                        <button
-                          className={`me-tab${meView === "settings" ? " active" : ""}`}
-                          onClick={() => onSelectView("settings")}
-                        >
-                          <Settings size={15} />
-                          设置
-                        </button>
+                        {ME_VIEW_DEFS.map(({ key, label, icon: Icon }) => (
+                          <button
+                            key={key}
+                            className={`me-tab${meView === key ? " active" : ""}`}
+                            onClick={() => onSelectView(key)}
+                          >
+                            <Icon size={15} />
+                            {label}
+                          </button>
+                        ))}
                       </div>
                       {meView === "liked" && (
                         <>
@@ -182,7 +145,7 @@ export function MeView({
                               <p className="hint">在项目详情中点赞即可开始喜欢</p>
                             </div>
                           ) : (
-                            <FeedVirtualList
+                            <VirtualProjectList
                               cards={likedCards}
                               likedSet={likedSet}
                               dislikedSet={dislikedSet}
@@ -218,7 +181,7 @@ export function MeView({
                               const colCards = expanded
                                 ? col.repos
                                     .map((repo) => col.snapshots?.[repo] ?? cardByRepo.get(repo))
-                                    .filter((c): c is FeedCard => !!c)
+                                    .filter((c): c is ProjectCard => !!c)
                                 : [];
                               return (
                                 <div key={col.id} className="collection-folder">
@@ -254,19 +217,19 @@ export function MeView({
                                       )}
                                       {colCards.length > 0 && (
                                         <div
-                                          className="feed-list"
+                                          className="project-list"
                                           data-cols={folderCols}
-                                          style={{ "--feed-cols": folderCols } as React.CSSProperties}
+                                          style={{ "--project-cols": folderCols } as React.CSSProperties}
                                           data-cols-root="folder"
                                         >
                                           {/* 十二轮：列式容器——i%K 轮转入列（与主信息流同构） */}
                                           {buildColumnIndex(colCards.length, folderCols).map((idxs, c) => (
-                                            <div className="feed-col" key={c}>
+                                            <div className="project-col" key={c}>
                                               {idxs.map((i) => {
                                                 const card = colCards[i];
                                                 return (
                                                   <div key={card.repo} className="folder-card-wrapper">
-                                                    <FeedCardMemo
+                                                    <ProjectCardMemo
                                                       card={card}
                                                       liked={likedSet.has(card.repo)}
                                                       ignored={dislikedSet.has(card.repo)}
@@ -357,82 +320,119 @@ export function MeView({
                         </>
                       )}
 
-                      {/* === P0b 数据备份/恢复工具区 === */}
                       {meView === "settings" && (
-                        <div className="settings-panel">
-                          <div className="settings-header">
-                            <h2 className="settings-title">主题色</h2>
-                            <p className="settings-hint">
-                              当前生效:{resolvedTheme === "light" ? "亮色" : "暗色"}。跟随系统时会随系统外观自动切换。
-                            </p>
-                          </div>
-                          <div className="theme-options" role="radiogroup" aria-label="主题色">
-                            {THEME_OPTIONS.map((option) => (
-                              <button
-                                key={option.value}
-                                type="button"
-                                role="radio"
-                                aria-checked={themePreference === option.value}
-                                className={`theme-option${themePreference === option.value ? " active" : ""}`}
-                                onClick={() => onThemeChange(option.value)}
-                              >
-                                {option.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="storage-tools">
-                        <div className="storage-tools-header">
-                          <span className="storage-tools-title">数据备份</span>
-                        </div>
-                        <p className="storage-tools-hint">
-                          收藏 / 点赞 /
-                          关注数据保存在本浏览器。换浏览器或清理缓存前先备份；「恢复数据」可把备份迁移到新设备。
-                        </p>
-                        <div className="storage-tools-buttons">
-                          <button className="storage-tool-btn" onClick={backup.exportBackup}>
-                            备份数据
-                          </button>
-                          <label className="storage-tool-btn storage-tool-btn-secondary">
-                            恢复数据
-                            <input
-                              type="file"
-                              accept="application/json,.json"
-                              className="storage-tool-file-input"
-                              onChange={backup.handleImportFile}
-                            />
-                          </label>
-                        </div>
-                        {backup.pendingImport && (
-                          <div className="storage-import-panel">
-                            <p className="storage-import-info">
-                              已读取备份文件
-                              {backup.pendingImport.exportedAt ? `（导出时间 ${backup.pendingImport.exportedAt}）` : ""}
-                              ，请选择导入方式：
-                            </p>
-                            <div className="storage-import-actions">
-                              <button className="storage-tool-btn" onClick={() => backup.applyImport("merge")}>
-                                合并导入（默认）
-                              </button>
-                              <button
-                                className="storage-tool-btn storage-tool-btn-danger"
-                                onClick={() => backup.applyImport("restore")}
-                              >
-                                完全恢复
-                              </button>
-                              <button
-                                className="storage-tool-btn storage-tool-btn-ghost"
-                                onClick={() => backup.cancelImport}
-                              >
-                                取消
-                              </button>
+                        <>
+                          <div className="settings-panel">
+                            <div className="settings-header">
+                              <h2 className="settings-title">主题色</h2>
+                              <p className="settings-hint">
+                                当前生效:{resolvedTheme === "light" ? "亮色" : "暗色"}。跟随系统时会随系统外观自动切换。
+                              </p>
+                            </div>
+                            <div className="settings-options" role="radiogroup" aria-label="主题色">
+                              {THEME_OPTIONS.map((option) => (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={themePreference === option.value}
+                                  className={`settings-option${themePreference === option.value ? " active" : ""}`}
+                                  onClick={() => onThemeChange(option.value)}
+                                >
+                                  {option.label}
+                                </button>
+                              ))}
                             </div>
                           </div>
-                        )}
-                      </div>
+
+                          <div className="settings-panel">
+                            <div className="settings-header">
+                              <h2 className="settings-title">推荐偏好</h2>
+                              <p className="settings-hint">
+                                选择更想看的类别后,推荐频道会提高该类别的比例。当前:{preferredCategory ?? "不指定"}。
+                              </p>
+                            </div>
+                            <div className="settings-options" role="radiogroup" aria-label="推荐偏好">
+                              {PREFERENCE_OPTIONS.map((option) => (
+                                <button
+                                  key={option.label}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={(preferredCategory ?? null) === option.value}
+                                  className={`settings-option${(preferredCategory ?? null) === option.value ? " active" : ""}`}
+                                  onClick={() => onPreferredCategoryChange(option.value)}
+                                >
+                                  {option.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* === 数据备份/恢复工具区 === */}
+                          <div className="storage-tools">
+                            <div className="storage-tools-header">
+                              <span className="storage-tools-title">数据备份</span>
+                            </div>
+                            <p className="storage-tools-hint">
+                              收藏 / 点赞 /
+                              关注数据保存在本浏览器。换浏览器或清理缓存前先备份；「恢复数据」可把备份迁移到新设备。
+                            </p>
+                            <div className="storage-tools-buttons">
+                              <button className="storage-tool-btn" onClick={backup.exportBackup}>
+                                备份数据
+                              </button>
+                              <label className="storage-tool-btn storage-tool-btn-secondary">
+                                恢复数据
+                                <input
+                                  type="file"
+                                  accept="application/json,.json"
+                                  className="storage-tool-file-input"
+                                  onChange={backup.handleImportFile}
+                                />
+                              </label>
+                            </div>
+                            {backup.pendingImport && (
+                              <div className="storage-import-panel">
+                                <p className="storage-import-info">
+                                  已读取备份文件
+                                  {backup.pendingImport.exportedAt ? `（导出时间 ${backup.pendingImport.exportedAt}）` : ""}
+                                  ，请选择导入方式：
+                                </p>
+                                <div className="storage-import-actions">
+                                  <button className="storage-tool-btn" onClick={() => backup.applyImport("merge")}>
+                                    合并导入（默认）
+                                  </button>
+                                  <button
+                                    className="storage-tool-btn storage-tool-btn-danger"
+                                    onClick={() => backup.applyImport("restore")}
+                                  >
+                                    完全恢复
+                                  </button>
+                                  <button
+                                    className="storage-tool-btn storage-tool-btn-ghost"
+                                    onClick={() => backup.cancelImport}
+                                  >
+                                    取消
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
+      <footer className="me-meta" aria-label="站点信息">
+        <span>更新时间：{SITE_BUILD_INFO.updatedAtText}</span>
+        <span className="me-meta-sep" aria-hidden="true">·</span>
+        <a href={SITE_BUILD_INFO.repositoryUrl} target="_blank" rel="noopener noreferrer">
+          仓库：{SITE_BUILD_INFO.repositoryLabel}
+        </a>
+        <span className="me-meta-sep" aria-hidden="true">·</span>
+        <a href={SITE_BUILD_INFO.dataSourceUrl} target="_blank" rel="noopener noreferrer">
+          数据来源：{SITE_BUILD_INFO.dataSourceLabel}
+        </a>
+      </footer>
+    </>
   );
 }

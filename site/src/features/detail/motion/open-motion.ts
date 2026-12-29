@@ -355,7 +355,7 @@ export function closeInPlaceMotion(current: Box, layout: Box) {
  * 关闭则相反——眼睛盯着回来的卡片，末帧不是卡片 = 假。
  *
  * ⇒ v4 定案：飞回去的那一块**必须本来就是卡片**。面板降级为**背景幽灵**（整体溶解），
- * 一张**真卡片组件**（FeedCard 同源渲染，同数据同 props）从面板矩形**布局动画**收敛到
+ * 一张**真卡片组件**（ProjectCard 同源渲染，同数据同 props）从面板矩形**布局动画**收敛到
  * 源卡矩形（left/top/width 走 WAAPI 布局属性 = 每帧真实重排；字号恒定后 1200 宽卡与
  * 详情页字号一致 ⇒ 早期交叉过渡无字号跳变）；**t=1 时刻 replica 的像素 == 真卡的像素**
  * （同一组件同一宽度同一位置渲染）⇒ 卸载交接在像素上不可感知。
@@ -425,7 +425,7 @@ export function closeContainerMotion(current: Box, dest: Box): CloseContainerMot
  *   动画用 `fill: "forwards"` 顶住 CSS 的 `opacity:0`；调用方在摘掉 class 的**同一帧**取消它
  *   （否则残留的 fill 会在下次打开时把卡片顶成可见——锁⑧同族的坑）。
  *   ⚠ 2026-10-01 十四轮：本函数降级为**回退案**专用（源卡不可用时的原地收束）；主路径见
- *   closeContainerMotion + FeedCard 的 replica（面板作为幽灵的整体溶解用 playCloseGhostMotion）。 */
+ *   closeContainerMotion + ProjectCard 的 replica（面板作为幽灵的整体溶解用 playCloseGhostMotion）。 */
 export function playCloseMotion(
   panel: HTMLElement,
   overlay: HTMLElement | null,

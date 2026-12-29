@@ -1,30 +1,30 @@
 /* 搜索视图:搜索框、推荐词、分类直达、热门预览、创作者与项目结果。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import { Search, X } from "../../../shared/ui/icons.tsx";
 import { GithubAvatar } from "../../../shared/ui/GithubAvatar.tsx";
-import type { OpenCardHandler } from "../../feed/components/FeedCard.tsx";
-import { FeedCardMemo } from "../../feed/components/FeedCard.tsx";
-import { FeedVirtualList } from "../../feed/components/FeedVirtualList.tsx";
-import { ChannelNav } from "../../feed/components/ChannelNav.tsx";
-import { SectionIcon } from "../../feed/components/SectionIcon.tsx";
-import { CATEGORY_SECTIONS } from "../../feed/model/channel-axes.ts";
-import { buildColumnIndex, type FeedCardShape } from "../../feed/model/feed-layout.ts";
-import type { FeedSection } from "../../feed/model/feed-sections.ts";
+import type { OpenCardHandler } from "../../projects/components/ProjectCard.tsx";
+import { ProjectCardMemo } from "../../projects/components/ProjectCard.tsx";
+import { VirtualProjectList } from "../../projects/components/VirtualProjectList.tsx";
+import { ChannelNav } from "../../projects/components/ChannelNav.tsx";
+import { SectionIcon } from "../../projects/components/SectionIcon.tsx";
+import { CATEGORY_SECTIONS } from "../../projects/model/channel-axes.ts";
+import { buildColumnIndex, type CardShape } from "../../projects/model/card-layout.ts";
+import type { ChannelSection } from "../../projects/model/channel-sections.ts";
 import type { SearchCreator } from "../model/search.ts";
 
 interface SearchViewProps {
-  sections: FeedSection[];
-  feedChannel: string;
+  sections: ChannelSection[];
+  activeChannel: string;
   onPickChannel: (key: string) => void;
   query: string;
   onQueryChange: (value: string) => void;
-  coldHeadOnly: boolean;
+  featuredOnly: boolean;
   topicChips: string[];
-  hotPreview: FeedCard[];
+  hotPreview: ProjectCard[];
   hotCols: number;
-  hotShape: FeedCardShape;
+  hotShape: CardShape;
   hotColsRef: (el: HTMLElement | null) => void;
-  searchResults: FeedCard[];
+  searchResults: ProjectCard[];
   searchCreators: SearchCreator[];
   showAllCreators: boolean;
   onToggleCreators: () => void;
@@ -36,11 +36,11 @@ interface SearchViewProps {
 
 export function SearchView({
   sections,
-  feedChannel,
+  activeChannel,
   onPickChannel,
   query,
   onQueryChange,
-  coldHeadOnly,
+  featuredOnly,
   topicChips,
   hotPreview,
   hotCols,
@@ -56,11 +56,11 @@ export function SearchView({
   onOpenCreator,
 }: SearchViewProps) {
   return (
-                  <div className="feed-layout">
+                  <div className="project-layout">
                     <aside className="sidebar">
-                      <ChannelNav sections={sections} activeKey={feedChannel} onPick={onPickChannel} />
+                      <ChannelNav sections={sections} activeKey={activeChannel} onPick={onPickChannel} />
                     </aside>
-                    <div className="feed-content">
+                    <div className="project-content">
                       <div className="search-bar">
                         <input
                           type="text"
@@ -71,7 +71,7 @@ export function SearchView({
                           autoFocus
                         />
                         {/* 二轮 G6：搜索空态的热门预览套进与主信息流**同一个内容容器**
-                        （.feed-content 同宽）——同视口下预览与主信息流的列数/卡宽从机制上一致，
+                        （.project-content 同宽）——同视口下预览与主信息流的列数/卡宽从机制上一致，
                         而不是「同一规则、不同容器宽」的貌合神离（预览容器没有侧栏，1600 档会多出一列）。 */}
                         {query && (
                           <button className="search-clear" onClick={() => onQueryChange("")}>
@@ -80,7 +80,7 @@ export function SearchView({
                         )}
                       </div>
 
-                      {coldHeadOnly ? (
+                      {featuredOnly ? (
                         /* 冻结式头片冷窗：搜索吃全量数据——到货前保持加载态，不渲染残缺序 */
                         <div className="status">
                           <div className="spinner" />
@@ -123,18 +123,18 @@ export function SearchView({
                               <div className="search-hot">
                                 <div className="search-empty-title">热门项目</div>
                                 <div
-                                  className="feed-list"
+                                  className="project-list"
                                   ref={hotColsRef}
                                   data-cols={hotCols}
-                                  style={{ "--feed-cols": hotCols } as React.CSSProperties}
+                                  style={{ "--project-cols": hotCols } as React.CSSProperties}
                                 >
                                   {/* 十二轮：列式容器——i%K 轮转入列（与主信息流同构） */}
                                   {buildColumnIndex(hotPreview.length, hotCols).map((idxs, c) => (
-                                    <div className="feed-col" key={c}>
+                                    <div className="project-col" key={c}>
                                       {idxs.map((i) => {
                                         const card = hotPreview[i];
                                         return (
-                                          <FeedCardMemo
+                                          <ProjectCardMemo
                                             key={card.repo}
                                             card={card}
                                             liked={likedSet.has(card.repo)}
@@ -189,7 +189,7 @@ export function SearchView({
                           {query && searchResults.length > 0 && (
                             <>
                               <div className="search-group-title">项目</div>
-                              <FeedVirtualList
+                              <VirtualProjectList
                                 cards={searchResults}
                                 likedSet={likedSet}
                                 dislikedSet={dislikedSet}

@@ -1,12 +1,12 @@
 /* 详情弹层边界:独立 ErrorBoundary + 项目详情弹层。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import type { Collection } from "../../../data/model/user.ts";
 import { ErrorBoundary } from "../../../shared/ui/ErrorBoundary.tsx";
 import { CardDetail } from "./CardDetail.tsx";
 import type { DetailState } from "./DeepReadSlot.tsx";
 
 interface DetailOverlayProps {
-  card: FeedCard;
+  card: ProjectCard;
   detailState: DetailState;
   liked: boolean;
   disliked: boolean;

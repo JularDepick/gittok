@@ -1,6 +1,6 @@
 /* 项目详情弹层:开合飞行、深度解读槽、点赞/点踩/收藏与创作者入口。 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FeedCard as Card } from "../../../data/model/feed.ts";
+import type { ProjectCard as Card } from "../../../data/model/project.ts";
 import type { Collection } from "../../../data/model/user.ts";
 import {
   ExternalLink,
@@ -19,7 +19,7 @@ import {
   buildAgeTitle,
   cleanReason,
   formatStars,
-} from "../../feed/components/card-format.tsx";
+} from "../../projects/components/card-format.tsx";
 import {
   CLOSE_DURATION,
   CLOSE_EASING,
@@ -132,7 +132,7 @@ export function CardDetail({
    * ⚠ 读当前可见盒必须在 `cancel()` **之前**，否则读到的是布局盒（没有在飞 transform 的位置）。
    */
   const closingRef = useRef(false);
-  // ⭐ 十四轮 container-transform：关闭时飞回去的「那一块」是一张**真卡片**（FeedCard 同源
+  // ⭐ 十四轮 container-transform：关闭时飞回去的「那一块」是一张**真卡片**（ProjectCard 同源
   // 渲染），从面板矩形布局动画收敛到源卡矩形——末帧像素=卡片像素，交接不再可感知
   //（规格见 detail-open.ts 的 closeContainerMotion 注释；v1~v3 的「缩小的全景+交接」全部退役）。
   const [replicaMotion, setReplicaMotion] = useState<CloseContainerMotion | null>(null);
@@ -469,7 +469,7 @@ export function CardDetail({
         </div>
       </div>
       {/* ⭐ 十四轮 container-transform＋十六轮乙路线：关闭时飞回卡片的「那一块」＝真卡片 replica。
-          ⭐ 十八轮改版：容器内**不**再渲染 FeedCardMemo（人工枚举 props 必漏——十七轮实锤漏
+          ⭐ 十八轮改版：容器内**不**再渲染 ProjectCardMemo（人工枚举 props 必漏——十七轮实锤漏
           channel/onOpenCreator、ignored 硬编码 false，频道徽章交接后才闪现）；改为上面的
           useLayoutEffect 里注入**源卡 DOM 快照克隆**，像素级同源。乙路线机制零改动：
           布局一步落在源卡盒（box=卡位卡宽），飞行只动 transform——动画窗零重排。 */}

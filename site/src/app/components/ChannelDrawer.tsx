@@ -1,10 +1,10 @@
 /* 移动端频道抽屉:遮罩 + 抽屉内的频道导航。 */
-import { ChannelNav } from "../../features/feed/components/ChannelNav.tsx";
-import type { FeedSection } from "../../features/feed/model/feed-sections.ts";
+import { ChannelNav } from "../../features/projects/components/ChannelNav.tsx";
+import type { ChannelSection } from "../../features/projects/model/channel-sections.ts";
 
 interface ChannelDrawerProps {
   open: boolean;
-  sections: FeedSection[];
+  sections: ChannelSection[];
   activeKey: string;
   onPick: (key: string) => void;
   onClose: () => void;

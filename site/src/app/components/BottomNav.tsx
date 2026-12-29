@@ -1,5 +1,5 @@
-/* 移动端底部导航:首页/搜索/我的。 */
-import { Home, Search, User } from "../../shared/ui/icons.tsx";
+/* 移动端底部导航:由应用级导航登记表生成。 */
+import { APP_TABS } from "../navigation.ts";
 import type { Tab } from "../types.ts";
 
 interface BottomNavProps {
@@ -10,21 +10,12 @@ interface BottomNavProps {
 export function BottomNav({ tab, onTabChange }: BottomNavProps) {
   return (
       <nav className="bottom-bar">
-        <button className={`bottom-item${tab === "feed" ? " active" : ""}`} onClick={() => onTabChange("feed")}>
-          <Home size={18} />
-          <span>首页</span>
-        </button>
-        <button
-          className={`bottom-item${tab === "search" ? " active" : ""}`}
-          onClick={() => onTabChange("search")}
-        >
-          <Search size={18} />
-          <span>搜索</span>
-        </button>
-        <button className={`bottom-item${tab === "me" ? " active" : ""}`} onClick={() => onTabChange("me")}>
-          <User size={18} />
-          <span>我的</span>
-        </button>
+        {APP_TABS.map(({ key, label, icon: Icon }) => (
+          <button key={key} className={`bottom-item${tab === key ? " active" : ""}`} onClick={() => onTabChange(key)}>
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
       </nav>
   );
 }

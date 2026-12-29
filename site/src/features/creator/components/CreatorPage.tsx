@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ExternalLink } from "../../../shared/ui/icons.tsx";
-import { FeedCardMemo } from "../../feed/components/FeedCard.tsx";
+import { ProjectCardMemo } from "../../projects/components/ProjectCard.tsx";
 import { GithubAvatar } from "../../../shared/ui/GithubAvatar.tsx";
 import { useIdleDetailPrefetch } from "../../detail/hooks/use-idle-detail-prefetch.ts";
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 
 // ---------------------------------------------------------------------------
 // 创作者页（子页面：由 App 的 viewStack 驱动，栈顶 owner 即当前页）
@@ -12,13 +12,13 @@ import type { FeedCard } from "../../../data/model/feed.ts";
 interface CreatorPageProps {
   owner: string;
   /** 该创作者的项目（调用方已按 score 降序） */
-  projects: FeedCard[];
+  projects: ProjectCard[];
   likedSet: ReadonlySet<string>;
   dislikedSet: ReadonlySet<string>;
   isFollowing: boolean;
   onToggleFollow: (owner: string) => void;
   /** 项目卡片打开详情（overlay，与页面栈独立） */
-  onOpen: (card: FeedCard, sourceEl?: HTMLElement) => void;
+  onOpen: (card: ProjectCard, sourceEl?: HTMLElement) => void;
   /** 创作者页内项目卡片点其他 owner → 压栈（第二层） */
   onOpenCreator: (owner: string) => void;
   /** 返回（pop 一层） */
@@ -39,7 +39,7 @@ export function CreatorPage({
   // 关注提示：只在「未关注 → 关注」跃迁时弹出（进页面时已是关注态不打扰）。
   // 气泡锚定在关注按钮正下方（不占文档流、不遮卡片列表），2.5s 自动退场。
   const [followHint, setFollowHint] = useState(false);
-  // 二十二-1 预取覆盖面：创作者页是直接 markup 卡面（不走 FeedVirtualList），
+  // 二十二-1 预取覆盖面：创作者页是直接 markup 卡面（不走 VirtualProjectList），
   // 挂通用 idle 预取通道——点开任一项目卡，深度解读首帧即完整（可视即可取）。
   useIdleDetailPrefetch(projects.map((c) => c.repo));
   const prevFollowing = useRef(isFollowing);
@@ -99,11 +99,11 @@ export function CreatorPage({
             <p>该创作者暂无入库项目</p>
           </div>
         ) : (
-          <div className="feed-list" data-cols="1" style={{ "--feed-cols": 1 } as React.CSSProperties}>
-            {/* 十二轮：.feed-list 已改列式容器——创作者页只有一列，仍走同一结构（单列 .feed-col） */}
-            <div className="feed-col">
+          <div className="project-list" data-cols="1" style={{ "--project-cols": 1 } as React.CSSProperties}>
+            {/* 十二轮：.project-list 已改列式容器——创作者页只有一列，仍走同一结构（单列 .project-col） */}
+            <div className="project-col">
               {projects.map((card) => (
-                <FeedCardMemo
+                <ProjectCardMemo
                   key={card.repo}
                   card={card}
                   liked={likedSet.has(card.repo)}

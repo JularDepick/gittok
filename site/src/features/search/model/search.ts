@@ -1,4 +1,4 @@
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 
 // ---------------------------------------------------------------------------
 // 加权搜索 v2（2026-09-05 拍板重写：名字必须占压倒性权重）
@@ -32,14 +32,14 @@ export interface SearchCreator {
 }
 
 export interface SearchOutcome {
-  results: FeedCard[];
+  results: ProjectCard[];
   creators: SearchCreator[];
 }
 
 /** 宽松键：小写 + 连字符/下划线/空格/点号全部压掉，让 nextjs ⇔ next.js ⇔ next_js 互相命中 */
 const relaxKey = (s: string): string => s.toLowerCase().replace(/[-_.\s]+/g, "");
 
-export function weightedSearch(cards: FeedCard[], query: string): SearchOutcome {
+export function weightedSearch(cards: ProjectCard[], query: string): SearchOutcome {
   const q = query.trim();
   if (!q) return { results: [], creators: [] };
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -48,7 +48,7 @@ export function weightedSearch(cards: FeedCard[], query: string): SearchOutcome 
   const qRelaxed = relaxKey(q);
   const termRelaxed = terms.map(relaxKey);
 
-  const scored: { card: FeedCard; score: number; stars: number }[] = [];
+  const scored: { card: ProjectCard; score: number; stars: number }[] = [];
   const ownerSet = new Set<string>();
 
   for (const card of cards) {

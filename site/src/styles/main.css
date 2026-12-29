@@ -29,7 +29,7 @@
     rgba(32, 28, 54, 0.92) 55%,
     rgba(24, 20, 40, 0.94) 100%
   );
-  /* 详情弹窗专属实底（阅读性：半透明玻璃透出 feed 内容干扰文字，提实至 0.97） */
+  /* 详情弹窗专属实底（阅读性：半透明玻璃透出项目列表内容干扰文字，提实至 0.97） */
   --detail-card-bg: linear-gradient(
     180deg,
     rgba(38, 32, 62, 0.97) 0%,
@@ -98,16 +98,16 @@
   /* 仅使用浏览器可用字体,不分发字体文件。 */
   --font-serif:
     ui-serif, Georgia, "Times New Roman", "Noto Serif CJK SC", "Songti SC", SimSun, serif;
-  /* 十二轮：`--feed-card-h`（288px 定高）退场——卡高＝内容自然高度（块八口径）。
-     `--feed-col-min`（653px）随 auto-fill 兜底轨道一并退役（列宽算式只认 --feed-cols）。 */
-  --feed-row-gap: 16px;
+  /* 十二轮：`--project-card-h`（288px 定高）退场——卡高＝内容自然高度（块八口径）。
+     `--project-col-min`（653px）随 auto-fill 兜底轨道一并退役（列宽算式只认 --project-cols）。 */
+  --project-row-gap: 16px;
   /* ── 多列档单卡宽上界（2026-09-25 五轮立；**十三轮语义收窄**）──────────────────────
      793 = 两列档在参照档（1920×1080、内容网格 1602px）下的单卡宽 = (1602 − 16) / 2。
      十三轮（2026-10-01）起它**不再收单列档**——单列卡宽 = 网格宽铺满（栗子：「两侧的空隙
      不允许，以后不允许再看到」；09-25「单列极限 793」与十轮 R4b 页边距口径作废，
-     丁D1 登记见规格十三轮追加）。793 现在的唯一消费者＝列数反解（feedColsForContentWidth）。
-     与 web/src/feed-layout.ts 的 FEED_CARD_MAX 双写（由 lock 单测钉住两边同值）。 */
-  --feed-card-max: 793px;
+     丁D1 登记见规格十三轮追加）。793 现在的唯一消费者＝列数反解（columnsForWidth）。
+     与 web/src/card-layout.ts 的 CARD_MAX_WIDTH 双写（由 lock 单测钉住两边同值）。 */
+  --project-card-max: 793px;
   --header-h: 60px;
   --header-bg: #16122a;
   --sidebar-inset: 24px;
@@ -133,8 +133,8 @@
   --avatar-fallback-text: rgba(255, 255, 255, 0.85);
   --source-trending-bg: rgba(245, 158, 11, 0.12);
   --source-trending-text: #fbbf24;
-  --source-bigbro-bg: rgba(139, 92, 246, 0.12);
-  --source-bigbro-text: #c4b5fd;
+  --source-curated-bg: rgba(139, 92, 246, 0.12);
+  --source-curated-text: #c4b5fd;
   --source-search-bg: rgba(59, 130, 246, 0.12);
   --source-search-text: #93c5fd;
   --tag-llm-bg: rgba(139, 92, 246, 0.1);
@@ -204,8 +204,8 @@
   --avatar-fallback-text: rgba(255, 255, 255, 0.95);
   --source-trending-bg: rgba(245, 158, 11, 0.14);
   --source-trending-text: #b45309;
-  --source-bigbro-bg: rgba(139, 92, 246, 0.12);
-  --source-bigbro-text: #6d28d9;
+  --source-curated-bg: rgba(139, 92, 246, 0.12);
+  --source-curated-text: #6d28d9;
   --source-search-bg: rgba(59, 130, 246, 0.12);
   --source-search-text: #1d4ed8;
   --tag-llm-bg: rgba(139, 92, 246, 0.12);
@@ -276,8 +276,8 @@
     --avatar-fallback-text: rgba(255, 255, 255, 0.95);
     --source-trending-bg: rgba(245, 158, 11, 0.14);
     --source-trending-text: #b45309;
-    --source-bigbro-bg: rgba(139, 92, 246, 0.12);
-    --source-bigbro-text: #6d28d9;
+    --source-curated-bg: rgba(139, 92, 246, 0.12);
+    --source-curated-text: #6d28d9;
     --source-search-bg: rgba(59, 130, 246, 0.12);
     --source-search-text: #1d4ed8;
     --tag-llm-bg: rgba(139, 92, 246, 0.12);
@@ -347,14 +347,14 @@
    本节的规格是**唯一口径**，改任何容器的滚动条都必须回到这张表里改，并在闸里同步断言。
 
    ┌ 容器                 ┌ 规格                            ┌ 为什么
-   │ `.app-body`          │ 8px 自绘条 + `scrollbar-gutter:  │ 正文/长列表：列数由 `.feed-list` 的
+   │ `.app-body`          │ 8px 自绘条 + `scrollbar-gutter:  │ 正文/长列表：列数由 `.project-list` 的
    │                      │ stable`                          │ clientWidth 反解，宽度摆动会改列数
    │ `.detail-card`       │ 8px 自绘条 + `scrollbar-gutter:  │ 正文阅读列：折行不许随条的出现而重排
    │                      │ stable`                          │ （open-regression **锁②** 写死这条）
    │ `.sidebar`           │ **不出条** + 底缘渐隐 +          │ 导航列：不参与折行（nowrap），锁① 的
    │                      │ `scrollbar-width:auto` 回退      │ 本义不适用；192px 里再挤 8px 太贵
    │ `.drawer`（≤768 抽屉）│ **不出条** + 底缘渐隐 + 同上回退  │ 同 `.sidebar`（同为导航列，宽仅 250px）
-   │ 次级列表（收藏夹展开/ │ 跟随其滚动祖先（`.app-body`）    │ 它自己不滚——`.feed-list` 是 grid，
+   │ 次级列表（收藏夹展开/ │ 跟随其滚动祖先（`.app-body`）    │ 它自己不滚——`.project-list` 是 grid，
    │ 搜索热门预览）        │ 的规格，不自带条目              │ 溢出交给 `.app-body`
    │ `.me-tabs` /         │ 8px 自绘条（**横向**，`height`    │ 横向条不参与竖向折行，也不需要
    │ `.agent-example`     │ 那半边生效）                     │ gutter（不喂任何列数/折行决策）
@@ -382,6 +382,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+#__nuxt,
 #root {
   height: 100%;
 }
@@ -443,7 +444,7 @@ button {
 .header-inner {
   /* 2026-09-23 第四轮：顶部导航与「侧栏＋内容」同宽同位置（都居中）——
      这样在超宽屏上 logo 与侧栏左缘对齐、搜索框与内容块右缘对齐，不再各自居中。
-     宽度 = 侧栏 192 + 侧栏左内距 24 + 内容区上限 1650 = 1866，与 .feed-layout 用同一个算式。 */
+     宽度 = 侧栏 192 + 侧栏左内距 24 + 内容区上限 1650 = 1866，与 .project-layout 用同一个算式。 */
   max-width: calc(var(--max-width) + 216px);
   margin: 0 auto;
   padding: 0 24px;
@@ -591,20 +592,20 @@ button {
 
 /* --- 首页主区布局（左侧边栏 + 内容区） --- */
 /* 取消居中限宽，但左边留 --sidebar-inset，不再贴死视口边缘 */
-.main-feed {
+.main-projects {
   padding: 0;
   max-width: none;
   margin: 0;
   /* 三轮 T1（甲A1）：跨 768 时手机档的 `.main { padding: 16px 12px 24px }` 会顶掉这里的 0，
      左右内距 0↔12 必须跟着一起走，否则内容列在断点处仍有 12px 的瞬时位移。
-     与 .sidebar/.feed-content 同参（同 duration/同缓动），三者构成一条连续的宽度路径。
+     与 .sidebar/.project-content 同参（同 duration/同缓动），三者构成一条连续的宽度路径。
      ── 二十三代追加（2026-10-08）：本类在 App 里**恒开**（四 tab＋创作者页统一壳），
      padding 过渡的唯一触发源剩下 768 断点跨越——tab 切换不再翻转本类，
      「进入带侧栏页时的宽度变化动画」从机制上不可能（判据 W6 锁）。 */
   transition: padding var(--motion-base) var(--ease-geometry);
 }
 
-.feed-layout {
+.project-layout {
   display: flex;
   align-items: stretch;
   /* 2026-09-23 第四轮：超宽屏上把「侧栏＋内容」整壳居中（＝Bootstrap「容器 ≥1400px 封顶 1320px」、
@@ -622,8 +623,8 @@ button {
 }
 
 /* 我的页布局（任务书 E：复用侧栏设计语言——左侧 喜欢/收藏/关注，右侧内容）。
-   N3b（二十三代，2026-10-07）：**与 .feed-layout 同一个居中外壳**（同算式同值）——
-   2026-09-23 的居中壳轮只给 feed 加了壳、漏了 me：宽视口（≥2048，本机探针 2560 实测）
+   N3b（二十三代，2026-10-07）：**与 .project-layout 同一个居中外壳**（同算式同值）——
+   2026-09-23 的居中壳轮只给项目列表加了壳、漏了 me：宽视口（≥2048，本机探针 2560 实测）
    首页内容区 x=550（壳内居中）↔ 我的 x=216（贴左满幅），切换时整页内容块水平跳 334px、
    右侧空档 668px＝栗子反复报的「点首页/我的时宽度变化」。同壳后两 tab 几何逐位一致。 */
 .me-layout {
@@ -633,6 +634,31 @@ button {
   margin: 0 auto;
   min-height: calc(100vh - var(--header-h));
   min-height: calc(100dvh - var(--header-h)); /* G-06：同上，dvh 覆盖 vh 回退 */
+}
+
+/* 我的页底部信息:更新时间、仓库与数据来源链接。 */
+.me-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: calc(var(--max-width) + 216px);
+  margin: 0 auto;
+  padding: 0 24px 28px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+.me-meta a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.me-meta a:hover {
+  color: var(--text);
+}
+.me-meta-sep {
+  opacity: 0.5;
 }
 
 /* 左侧边栏：目的地导航（YouTube/B站桌面端模式，非过滤器）。
@@ -824,14 +850,14 @@ button {
      轨道里不留空、卡片铺满轨道；**轨道之外的余量是对称页边距**（网格 − 793，最宽 264px/侧）。
      余量消不掉的证明与三条口径的代价表：`docs/七轮-空隙口径合成规格-20260925.md`。
    全站内容区宽度口径：
-     · 顶栏 / `.feed-content` 外壳：1650（--max-width）——「壳」同口径，不出现右侧越拉越大的空档；
+     · 顶栏 / `.project-content` 外壳：1650（--max-width）——「壳」同口径，不出现右侧越拉越大的空档；
      · **单列档的卡/头**：另有上限 793（由 `data-cols="1"` 驱动收轨道，见下方 @media 块）——
        09-25 栗子「按这个来」后，单列档**卡片**不再铺满 1650 壳，而是居中 793；
-       所以「feed 跟顶栏同口径」现在只指**壳**，不指卡宽（六轮乙B6/G10① 重写，不再是「确认」）。
+       所以「项目列表与顶栏同口径」现在只指**壳**，不指卡宽（六轮乙B6/G10① 重写，不再是「确认」）。
      · 创作者页 / 详情弹层 / Agent 页：1200（定宽阅读版式）。
    ── 三轮 T6（G10 第二项）：**首屏减载不做**。触发条件写死在此：**单屏卡片数 >24 或
       首屏 JS 执行 >1.2s** 时再回来做（09-25 复核：单屏卡片数实测 6 张，触发条件未到）。 */
-.feed-content {
+.project-content {
   flex: 1;
   min-width: 0;
   max-width: var(--max-width);
@@ -926,45 +952,45 @@ button {
    栗子口径（块八）：「卡片几行其实没有太大所谓，卡片多高其实也没有太大所谓，就是因为宽度会变，
    所以其实定死没有意义，我的意思是别有空隙你懂吗。」
    · Chrome 153 实测不支持 grid masonry（探针 D:/tmp/gt-masonry-probe.mjs）⇒ **JS 列式**：
-     `.feed-list` 是横向 flex（K 条等宽列，K＝--feed-cols，唯一真源仍是 feedColsForContentWidth），
-     每条 `.feed-col` 是纵向 flex——卡片 i%K 轮转入列、列内自然堆叠（行距=gap）。
-   · **卡高＝内容自然高度**：卡片不再锁高（`--feed-card-h` 退场），「该多高就多高」；
+     `.project-list` 是横向 flex（K 条等宽列，K＝--project-cols，唯一真源仍是 columnsForWidth），
+     每条 `.project-col` 是纵向 flex——卡片 i%K 轮转入列、列内自然堆叠（行距=gap）。
+   · **卡高＝内容自然高度**：卡片不再锁高（`--project-card-h` 退场），「该多高就多高」；
      「别有空隙」由卡内 0 死空间（responsive 闸 R-D1）与列内零空档（构造使然）共同保证。
-   · 旧 grid 轨道语义（auto-fill 兜底 / repeat(var(--feed-cols), minmax(0,1fr))）整体退役：
-     列宽算式 `calc((100% − (K−1)×gap)/K)` 与 feedCardWidthFor 同式，单一真源不变。 */
-.feed-window-pad {
+   · 旧 grid 轨道语义（auto-fill 兜底 / repeat(var(--project-cols), minmax(0,1fr))）整体退役：
+     列宽算式 `calc((100% − (K−1)×gap)/K)` 与 cardWidthFor 同式，单一真源不变。 */
+.project-window-pad {
   pointer-events: none;
 }
-.feed-list {
+.project-list {
   display: flex;
   justify-content: center;
-  gap: var(--feed-row-gap);
+  gap: var(--project-row-gap);
 }
-/* 等宽列：宽度算式与 feedCardWidthFor 同式（列 = (内容宽 − (K−1)×gap)/K）。
+/* 等宽列：宽度算式与 cardWidthFor 同式（列 = (内容宽 − (K−1)×gap)/K）。
    min-width:0 防 flex 子项被长内容撑破；卡片 width:100% 铺满列 ⇒ 「卡宽 = 列宽」不变量不变。 */
-.feed-list > .feed-col {
+.project-list > .project-col {
   flex: 0 0 auto;
-  width: calc((100% - (var(--feed-cols, 1) - 1) * var(--feed-row-gap)) / var(--feed-cols, 1));
+  width: calc((100% - (var(--project-cols, 1) - 1) * var(--project-row-gap)) / var(--project-cols, 1));
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--feed-row-gap);
+  gap: var(--project-row-gap);
 }
 
 /* ── 单列档：**铺满网格**（十三轮，2026-10-01）──────────────────────────────────
    栗子：「某种宽度下出现空隙……这种两侧的空隙不允许，以后不允许再看到」⇒ 单列档卡宽
    = 网格宽（不再收 793 居中），旧「对称页边距 ≤72px/侧」（十轮 R4b）与 09-25「单列极限
    793」一并作废（丁D1 登记见规格十三轮追加）。793 只剩一个语义＝多列档列数反解的上界
-   （`--feed-card-max` 保留为该界的 token）。频道头/偏好条不再收宽——与卡片同为网格宽，
+   （`--project-card-max` 保留为该界的 token）。频道头/偏好条不再收宽——与卡片同为网格宽，
    「头 ≡ 卡」天然成立。⚠ 网格 ≤793 的窄档本来就走本算式（铺满），行为不变；
    网格 ∈ (793, 936) 的回退段是本条唯一的行为变化（793→828–935）。 */
 
-/* 卡片铺满自己的列（十二轮改选择器：卡在 .feed-col 里）：
+/* 卡片铺满自己的列（十二轮改选择器：卡在 .project-col 里）：
    · 多列档：列 = (网格 − (n−1)gap)/n，列数规则保证卡宽 ≥ 460（十轮 T1 下限）；
    · 单列档：列 max-width: 793 ⇒ 卡宽 = min(网格, 793)，余量成对称页边距。
    ⚠ `width: 100%` 必须有：不带它时 flex item 的卡片会收缩成 max-content。
    ⚠ 用后代选择器（不是 `>`）：收藏夹展开的卡片外面还包一层 .folder-card-wrapper。 */
-.feed-col .card {
+.project-col .card {
   width: 100%;
 }
 
@@ -1015,7 +1041,7 @@ button {
   border: 1px solid var(--glass-border);
   border-radius: 18px;
   padding: 20px;
-  /* 十二轮（块八）：**卡高＝内容自然高度**——`height: var(--feed-card-h)` 定高退场，
+  /* 十二轮（块八）：**卡高＝内容自然高度**——`height: var(--project-card-h)` 定高退场，
      「该多高就多高」；0 死空间由构造保证（没有槽位就没有空档可填），
      responsive 闸 R-D1（卡盒高 − 内容栈高 ≤ 4px）钉住，谁把槽位/min-height 加回来谁红。 */
   box-sizing: border-box;
@@ -1183,9 +1209,9 @@ button {
   background: var(--source-trending-bg);
   color: var(--source-trending-text);
 }
-.source-bigbro {
-  background: var(--source-bigbro-bg);
-  color: var(--source-bigbro-text);
+.source-curated {
+  background: var(--source-curated-bg);
+  color: var(--source-curated-text);
 }
 .source-search {
   background: var(--source-search-bg);
@@ -1225,7 +1251,7 @@ button {
   overflow-wrap: break-word;
 }
 
-/* 理由（十二轮起**全文自然流**）：内容契约 100–150 字是内容侧硬闸（`src/feed/checks.ts` G1 族）；
+/* 理由（十二轮起**全文自然流**）：内容契约 100–150 字是内容侧硬闸（上游 `checks.ts` G1 族）；
    显示侧不再有行数/槽位/clamp——「该几行就几行」（块八：几行没有太大所谓，别有空隙）。
    旧版 `min-height` 槽位（按 150 字上限算行数）与 p50 只占 2 行的结构性差，正是 09-26～09-30
    三轮「异常空隙」的根因（规格十一轮追加 §五）；槽位退场即无此物。 */
@@ -1316,8 +1342,8 @@ button {
 
 .detail-mover {
   /* 2026-09-23 同病清点：判**不改**。弹层是居中模态、内容是「详情正文 + 动作区」这一种版式，
-     行宽由正文自身（.detail-summary / 代码块）决定，不是 feed 那种"卡片被 1fr 拉满"的机制；
-     它自带 1200 的阅读版式口径（不跟着 feed 的列数走）。动它会牵动 detail-fly 飞入动画的起止矩形与手机档，不碰。 */
+     行宽由正文自身（.detail-summary / 代码块）决定，不是项目列表那种"卡片被 1fr 拉满"的机制；
+     它自带 1200 的阅读版式口径（不跟着项目列表的列数走）。动它会牵动 detail-fly 飞入动画的起止矩形与手机档，不碰。 */
   max-width: 1200px;
   width: 100%;
   max-height: 90vh;
@@ -1334,7 +1360,7 @@ button {
 }
 
 /* ⭐ 十四轮 container-transform＋十六轮乙路线：关闭时飞回卡片的「那一块」＝真卡片 replica
-   （FeedCard 同源渲染）。fixed 定位在**源卡盒**（一步落位，动画期间不动），飞行只动
+   （ProjectCard 同源渲染）。fixed 定位在**源卡盒**（一步落位，动画期间不动），飞行只动
    transform（translate+scale，零重排——字不再逐帧重折行）；transform-origin 必须 top left
    （from 值的位移/缩放以卡盒左上角为基准反推）；z-index 压过 .detail-mover(1)，
    t=1 视觉盒 == 布局盒 == 真卡盒 ⇒ 卸载交接不可感知。pointer-events:none：飞行 240ms 内点击
@@ -1461,10 +1487,10 @@ button {
 }
 
 /* 十八轮（18-10 CI 红定位）：详情头 repo 行在长名卡（如 microsoft/graphrag）＋极窄视口/回退
-   字体下会裸溢出——基础 .repo-owner/.repo-name 的 nowrap 是为 feed 卡头配的（那里有
+   字体下会裸溢出——基础 .repo-owner/.repo-name 的 nowrap 是为项目卡头配的（那里有
    .repo-link 的 max-width:100% 收缩链），详情头没有宽度约束链，nowrap＝溢出无解。
    实测 220px 强缩复现 .detail-header 溢出；320 档 CI 随机首卡撞长名即红（scrollWidth 303/270）。
-   修＝详情头内允许断行（owner/name 不再 nowrap），feed 卡头不动。 */
+   修＝详情头内允许断行（owner/name 不再 nowrap），项目卡头不动。 */
 .detail-repo .repo-owner,
 .detail-repo .repo-name {
   white-space: normal;
@@ -1540,7 +1566,7 @@ button {
    的判据管它：至多一次、必须带过渡、首帧占位在场）。 */
 .detail-deep-slot {
   /* 容器本身无样式语义，只做高度交接的测量与过渡载体；高度动画由
-     FeedCard.tsx DeepReadSlot 的 useLayoutEffect 内联设置，不在此定义 transition。 */
+     ProjectCard.tsx DeepReadSlot 的 useLayoutEffect 内联设置，不在此定义 transition。 */
 }
 
 .detail-detail-loading {
@@ -2075,7 +2101,7 @@ button {
   opacity: 0.85;
 }
 
-/* 旧「大牛页」样式已随 bigbros 语义退役移除（2026-09-05，无 JSX 引用的死样式） */
+/* 旧「大牛页」样式已随旧收录来源退役移除（2026-09-05，无 JSX 引用的死样式） */
 
 /* --- 搜索栏（玻璃化：rgba(28,25,41,0.45) + card-border；聚焦 accent + 克制外发光） --- */
 .search-bar {
@@ -2202,7 +2228,7 @@ button {
    ⚠ 六轮 G3（2026-09-25）：内容区上限同 ≠ 列数同。预览页**无侧栏**，可用宽更大，
    同视口可能比主信息流多一列（1500×900 实测：主 1×793 / 预览 2×690）。这是容器差，不是 bug。
    ── 二十三代追加（2026-10-08，B10 实错修正）：搜索/Agent 已并入与首页同一个 1866 壳，
-   本容器住在 .feed-content（内距 24）之内——G6 成文的「内距同 24px」至此字面成立：
+   本容器住在 .project-content（内距 24）之内——G6 成文的「内距同 24px」至此字面成立：
    撤掉自身的横向 24px（此前 .main 24＋本容器 24＝48 双内距，卡 769≠首页 793），
    max-width 一并撤销（壳内容区已是 1650 口径）。列数规则与主信息流同源同帧（G3 的
    「可能多一列」容器差随壳统一自然消失）。 */
@@ -2349,20 +2375,20 @@ button {
   }
   /* G-13：桌面 24px 32px 内距在窄档白吃 64px（390 档实测卡宽只剩 268px = 68.7% 视口）
      → 左右内距交给 .main 的 12px，卡片宽度回到视口 90% 以上；桌面档不动 */
-  .feed-content {
+  .project-content {
     padding: 12px 0;
   }
-  .feed-list {
-    /* 十二轮：手机档只收紧行距（12px）；列宽由 .feed-col 的算式天然为 100%（K=1），
+  .project-list {
+    /* 十二轮：手机档只收紧行距（12px）；列宽由 .project-col 的算式天然为 100%（K=1），
        「占满整行是既有设计」由算式自动成立，不再需要 grid 覆写。 */
-    --feed-row-gap: 12px;
+    --project-row-gap: 12px;
   }
   .card {
     padding: 16px;
   }
   /* ⚠ 九轮：这里曾写死 `.summary { font-size: 0.92rem }`（手机档「按设计收窄」的一部分）。
-     十三轮起摘要字号恒定 0.98rem（流式变量 --feed-summary-font 已退役），这条更不许回来。
-     卡内距 16px 保留 —— 它是 chrome=61（FEED_CARD_CHROME_MOBILE）的几何依据。 */
+     十三轮起摘要字号恒定 0.98rem（流式变量 --project-summary-font 已退役），这条更不许回来。
+     卡内距 16px 保留 —— 它是 chrome=61（CARD_CHROME_MOBILE）的几何依据。 */
   .detail-card {
     padding: 24px 20px;
   }
@@ -2532,7 +2558,7 @@ button {
         （64/132/192）与第三套字号（11px），跨 900 变成三段形变。
      ② **可读性**：extended rail 的 11px 短标签低于站内其余导航字号（宽档 15.64px、抽屉 14px，
         底栏 10px 是手机特例）；本方案用 15.64px，与宽档同源。
-     ③ **落地约束核对**：769 档实测网格 **497px ≥ FEED_COL_MIN 480**（余量 17px）
+     ③ **落地约束核对**：769 档实测网格 **497px ≥ CARD_COL_MIN_WIDTH 480**（余量 17px）
         ⇒ 不触发「取消 rail 致 769–900 卡宽 <480 则该方案作废」的停手条件。
      ④ 代价如实记：内容列比 rail 态窄 140px（826 档网格 694→554；554px ＝ 33 汉字，仍在
         考证可读区间 22–38 内）。这是「给中文」的直接代价。
@@ -2563,7 +2589,7 @@ button {
      · width/margin-left/padding 都是长度属性，永远可插值 → **两个方向都有连续路径**，
        与 `.sidebar` 基础态的 transition 配合成一条完整的宽度动画；
      · visibility:hidden 在可达性树与焦点序里与 display:none 等效（闸的 vis() 判据也是 visibility）；
-     · width:0 + overflow:hidden → 不占位、不可见（.feed-layout 是 flex，0 宽项不贡献宽度）。
+     · width:0 + overflow:hidden → 不占位、不可见（.project-layout 是 flex，0 宽项不贡献宽度）。
    ⚠ `--sidebar-vis-delay` 让 visibility 在「塌缩动画播完之后」才生效（收起时看得见过程），
      反向（展开）时基础态的缺省值 0s 让它立刻可见——不会出现「动画播到一半才现身」。
    ⚠ 位置：必须排在 `.sidebar` 基础态**之后**（四轮 T3 前是「必须在图标栏块之后」）——768 档同优先级，
@@ -2799,19 +2825,19 @@ button {
   color: var(--text-muted);
 }
 
-.creator-projects .feed-list {
+.creator-projects .project-list {
   margin-top: 0;
 }
 
-/* --- 我的-关注 / 搜索页：创作者卡片列表（任务书 B；任务书 F 改两列网格，与 .feed-list 同语言） --- */
+/* --- 我的-关注 / 搜索页：创作者卡片列表（任务书 B；任务书 F 改两列网格，与 .project-list 同语言） --- */
 .creator-list {
   display: grid;
   /* 2026-09-23：两列 → 「按最小内容宽自动降列」。原来死写 repeat(2,1fr)：单列带（内容区收到 688px）里
      每列只剩 312px，而创作者条的最小内容宽实测 ≈331px（头像 + 名字 + 三项计数 + 按钮，除名字外都
      flex-shrink:0）→ 两列必然横向溢出（闸在 844 档实测 scrollWidth 659 > clientWidth 640 抓到的就是这个）。
      改成 minmax(min(340px,100%),1fr) 后：轨道 ≥340px 才出第二列，窄了自动降一列，永不溢出。
-     ⚠ 这与 feed 卡那条「填满行」相反，是因为读者条的最小内容宽是**硬约束**（硬挤就是叠字），
-     而 feed 卡的摘要本来就有省略号，可以收窄。 */
+     ⚠ 这与项目卡那条「填满行」相反，是因为读者条的最小内容宽是**硬约束**（硬挤就是叠字），
+     而项目卡的摘要本来就有省略号，可以收窄。 */
   grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 16px;
 }
@@ -2821,10 +2847,10 @@ button {
     grid-template-columns: 1fr;
   }
 }
-/* 创作者条（四轮 2026-09-24 随 feed 卡同因同治）：与 feed 卡同一原则——**铺满自己的轨道**。
+/* 创作者条（四轮 2026-09-24 随项目卡同因同治）：与项目卡同一原则——**铺满自己的轨道**。
    旧写法给子项套了「上限 + 居中」，是「轨道 1fr + 卡限宽」那一族的补丁，四轮撤掉；
    创作者条在自己的网格里同理铺满（轨道内不留空）。
-   ⚠ 七轮订正：`--feed-card-max` **没有**被删除——十三轮起它是**多列档列数反解的上界** token
+   ⚠ 七轮订正：`--project-card-max` **没有**被删除——十三轮起它是**多列档列数反解的上界** token
    （旧「单列档轨道上限 793」语义已废，见 :root 处的口径）。这里说的是「创作者条**不用**它」，不是「它不存在」；别照旧注释去删常量。
    ⚠ `width: 100%` 必须有：不带它时 grid item 会收缩成 max-content（实测塌成 394/371/364px）。
    ⚠ 只给 >768（≤768 的 1fr 让行占满，与手机档设计一致）。 */
@@ -2948,7 +2974,7 @@ button {
 
 /* --- 数据备份/恢复工具区（P0b） --- */
 .storage-tools {
-  margin-top: 28px;
+  margin-top: 0;
   padding: 20px;
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -3036,8 +3062,8 @@ button {
 
 .agent-page {
   /* 2026-09-23 口径订正：原注释写「与 .creator-page / .detail-card 同为 1200px，全站内容区宽度一致」
-     ——对 feed 页**不成立**（feed 内容区是 1500px，顶栏是 1650px）。实话是：全站内容区取三档，
-     1200 是「居中的单列页/弹层」这一档的共同值（另两档见 .feed-content 处的口径表）。 */
+     ——对项目列表页**不成立**（项目列表内容区是 1500px，顶栏是 1650px）。实话是：全站内容区取三档，
+     1200 是「居中的单列页/弹层」这一档的共同值（另两档见 .project-content 处的口径表）。 */
   max-width: 1200px;
   margin: 0 auto;
   display: flex;
@@ -3385,7 +3411,7 @@ button {
 }
 
 /* 2026-09-23 同病清点：判**不限宽、保留 auto-fit**。这是「三步接入」步进器——整行三项等分是设计
-   意图（等分才读得出"三步"），与 feed 卡那条「长文本行不许拉伸」不是一回事；
+   意图（等分才读得出"三步"），与项目卡那条「长文本行不许拉伸」不是一回事；
    每卡内文是短句、会自动折行，392px 与 276px 的阅读差别可忽略，反而留空轨道更差。
    实测（本机无头 Chrome）：内容宽 1200（1920/1400 档）→ 4 轨道 [392,392,392,0]，3 项占 3 轨道、
    第 4 条空轨道被 auto-fit 收掉 → 三项各 392px 铺满；内容宽 1052 → 3 轨道 [343,343,343]；
@@ -3477,7 +3503,7 @@ button {
   .main {
     padding-top: 8px;
   }
-  .feed-content {
+  .project-content {
     padding-top: 0;
   }
 }
@@ -3567,12 +3593,12 @@ button {
   line-height: 1.7;
   color: var(--text-muted);
 }
-.theme-options {
+.settings-options {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
-.theme-option {
+.settings-option {
   padding: 9px 18px;
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -3584,11 +3610,11 @@ button {
   cursor: pointer;
   transition: all var(--motion-fast) var(--ease-soft);
 }
-.theme-option:hover {
+.settings-option:hover {
   border-color: var(--accent);
   color: var(--accent-text);
 }
-.theme-option.active {
+.settings-option.active {
   border-color: transparent;
   background: var(--accent-gradient);
   color: #fff;

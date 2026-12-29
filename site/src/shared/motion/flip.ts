@@ -36,11 +36,11 @@ export const FLIP_DURATION = 220;
  *  drag 闸 T4 判据（速度单调收敛＋末帧速度→0＋两列同相位同族）钉住这条语义。 */
 export const FLIP_EASING = "cubic-bezier(0.22, 0.61, 0.36, 1)";
 
-/** 卡片：列式瀑布流的直接子元素（十二轮：`.feed-list > .feed-col > .card`；
- *  `.feed-window-pad` 垫片没有卡标识，会被跳过）。 */
-const CARD_SELECTOR = ".feed-window > .feed-list > .feed-col > .card";
+/** 卡片：列式瀑布流的直接子元素（十二轮：`.project-list > .project-col > .card`；
+ *  `.project-window-pad` 垫片没有卡标识，会被跳过）。 */
+const CARD_SELECTOR = ".project-window > .project-list > .project-col > .card";
 /** 卫星块：与列数同源变宽的块级元素，和卡片共用一套补差。 */
-const SATELLITE_SELECTOR = ".feed-content > .channel-head, .feed-content > .pref-prompt";
+const SATELLITE_SELECTOR = ".project-content > .channel-head, .project-content > .pref-prompt";
 const TARGET_SELECTOR = `${CARD_SELECTOR}, ${SATELLITE_SELECTOR}`;
 
 /** 卡片的定位键：repo 唯一且稳定（虚拟列表 key 也是它）。 */
@@ -65,7 +65,7 @@ export interface FlipEntry {
   rect: { left: number; top: number; width: number };
 }
 
-/** First：量当前所有目标的矩形（布局变化**前**调用）。root 给 `.feed-content`（含卫星块）最稳。 */
+/** First：量当前所有目标的矩形（布局变化**前**调用）。root 给 `.project-content`（含卫星块）最稳。 */
 export function measureFlip(root: HTMLElement): FlipEntry[] {
   const out: FlipEntry[] = [];
   for (const el of Array.from(root.querySelectorAll<HTMLElement>(TARGET_SELECTOR))) {

@@ -1,16 +1,16 @@
 /* 创作者页视图:与信息流同壳(侧栏 + 内容区),内容区整页替换为创作者页。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
-import type { OpenCardHandler } from "../../feed/components/FeedCard.tsx";
-import { ChannelNav } from "../../feed/components/ChannelNav.tsx";
-import type { FeedSection } from "../../feed/model/feed-sections.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
+import type { OpenCardHandler } from "../../projects/components/ProjectCard.tsx";
+import { ChannelNav } from "../../projects/components/ChannelNav.tsx";
+import type { ChannelSection } from "../../projects/model/channel-sections.ts";
 import { CreatorPage } from "./CreatorPage.tsx";
 
 interface CreatorViewProps {
-  sections: FeedSection[];
-  feedChannel: string;
+  sections: ChannelSection[];
+  activeChannel: string;
   onPickChannel: (key: string) => void;
   owner: string;
-  projects: FeedCard[];
+  projects: ProjectCard[];
   likedSet: ReadonlySet<string>;
   dislikedSet: ReadonlySet<string>;
   isFollowing: boolean;
@@ -22,7 +22,7 @@ interface CreatorViewProps {
 
 export function CreatorView({
   sections,
-  feedChannel,
+  activeChannel,
   onPickChannel,
   owner,
   projects,
@@ -35,11 +35,11 @@ export function CreatorView({
   onBack,
 }: CreatorViewProps) {
   return (
-              <div className="feed-layout">
+              <div className="project-layout">
                 <aside className="sidebar">
-                  <ChannelNav sections={sections} activeKey={feedChannel} onPick={onPickChannel} />
+                  <ChannelNav sections={sections} activeKey={activeChannel} onPick={onPickChannel} />
                 </aside>
-                <div className="feed-content">
+                <div className="project-content">
                   <CreatorPage
                     owner={owner}
                     projects={projects}

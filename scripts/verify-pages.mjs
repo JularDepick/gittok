@@ -9,6 +9,9 @@ import { createLogger } from "./lib/logger.mjs";
 const SCOPE = "verify-pages";
 const REQUIRED_FILES = [
   "index.html",
+  "robots.txt",
+  "sitemap.xml",
+  "repo-assets/images/repository-open-graph.png",
   "data/manifest.json",
   "data/indexes/projects.json",
   "data/indexes/categories.json",

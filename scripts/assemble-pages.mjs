@@ -33,6 +33,8 @@ async function main() {
   await mkdir(outDir, { recursive: true });
   await cp(siteDist, outDir, { recursive: true });
   await cp(dataDir, path.join(outDir, "data"), { recursive: true });
+  await mkdir(path.join(outDir, "repo-assets", "images"), { recursive: true });
+  await cp(path.resolve("repo-assets", "images", "repository-open-graph.png"), path.join(outDir, "repo-assets", "images", "repository-open-graph.png"));
   if (!(await pathExists(path.join(outDir, "data", "manifest.json")))) throw new Error("Pages 包缺少 data/manifest.json");
   const measured = await measureDirectory(outDir);
   logger.info(`完成: ${measured.files} 个文件, ${formatBytes(measured.bytes)}`);

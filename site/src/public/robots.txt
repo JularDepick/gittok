@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://julardepick.github.io/gittok/sitemap.xml

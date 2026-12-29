@@ -152,6 +152,14 @@ pnpm start
 
 页面底部显示数据更新时间、仓库链接、数据来源链接与项目数量。更新时间由 `site/scripts/build-info.mjs` 在构建时从 `data/meta/build.json` 的 `generatedAt` 注入,格式为 `yyyy-MM-dd HH:mm:ss (UTC)`;数据元信息缺失时使用构建时间。
 
+## 搜索引擎优化
+
+`site/nuxt.config.ts` 配置中文标题、描述、关键词、抓取指令、主题色、规范链接与 Open Graph/Twitter 社交卡片,规范链接和社交卡片地址按 GitHub Pages 站点 `https://julardepick.github.io/gittok/` 设置。
+
+`site/src/public/robots.txt` 与 `site/src/public/sitemap.xml` 会随站点构建输出到产物根目录;构建整理脚本 `site/scripts/finalize-dist.mjs` 向入口 `index.html` 的挂载点注入 `noscript` 语义介绍,供不执行脚本的爬虫读取正文摘要,浏览器正常渲染时不会重复展示。
+
+根目录组装脚本会把 `repo-assets/images/repository-open-graph.png` 复制到 Pages 包的同路径,供社交卡片引用;校验脚本同时检查 `robots.txt`、`sitemap.xml` 与该图片。
+
 ## 相对路径
 
 `app.baseURL`、`app.cdnURL` 与 `vite.base` 均为 `./`;构建产物中的脚本与样式引用都是相对路径,可部署到任意站点的子路径下。

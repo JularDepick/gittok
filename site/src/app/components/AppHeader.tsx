@@ -6,7 +6,7 @@ import type { Tab } from "../types.ts";
 interface AppHeaderProps {
   tab: Tab;
   onTabChange: (tab: Tab) => void;
-  onOpenDrawer: () => void;
+  onOpenDrawer?: () => void;
 }
 
 export function AppHeader({ tab, onTabChange, onOpenDrawer }: AppHeaderProps) {
@@ -25,15 +25,17 @@ export function AppHeader({ tab, onTabChange, onOpenDrawer }: AppHeaderProps) {
               </button>
             ))}
           </nav>
-          {/* 移动端频道抽屉开关(桌面 display:none;桌面 grid 第三列自动落位) */}
-          <button
-            className="drawer-toggle"
-            onClick={() => onOpenDrawer()}
-            aria-label="打开频道"
-            title="频道"
-          >
-            <Menu size={20} />
-          </button>
+          {/* 移动端频道抽屉开关(桌面 display:none;搜索路由不提供频道导航) */}
+          {onOpenDrawer && (
+            <button
+              className="drawer-toggle"
+              onClick={() => onOpenDrawer()}
+              aria-label="打开频道"
+              title="频道"
+            >
+              <Menu size={20} />
+            </button>
+          )}
         </div>
       </header>
   );

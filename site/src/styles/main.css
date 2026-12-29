@@ -621,6 +621,10 @@ button {
     100dvh - var(--header-h)
   ); /* G-06：iOS 地址栏收缩后 100vh 会虚高，dvh 跟手；上一行留作回退 */
 }
+.project-layout--single {
+  max-width: var(--max-width);
+  justify-content: center;
+}
 
 /* 我的页布局（任务书 E：复用侧栏设计语言——左侧 喜欢/收藏/关注，右侧内容）。
    N3b（二十三代，2026-10-07）：**与 .project-layout 同一个居中外壳**（同算式同值）——

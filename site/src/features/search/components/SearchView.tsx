@@ -5,16 +5,12 @@ import { GithubAvatar } from "../../../shared/ui/GithubAvatar.tsx";
 import type { OpenCardHandler } from "../../projects/components/ProjectCard.tsx";
 import { ProjectCardMemo } from "../../projects/components/ProjectCard.tsx";
 import { VirtualProjectList } from "../../projects/components/VirtualProjectList.tsx";
-import { ChannelNav } from "../../projects/components/ChannelNav.tsx";
 import { SectionIcon } from "../../projects/components/SectionIcon.tsx";
 import { CATEGORY_SECTIONS } from "../../projects/model/channel-axes.ts";
 import { buildColumnIndex, type CardShape } from "../../projects/model/card-layout.ts";
-import type { ChannelSection } from "../../projects/model/channel-sections.ts";
 import type { SearchCreator } from "../model/search.ts";
 
 interface SearchViewProps {
-  sections: ChannelSection[];
-  activeChannel: string;
   onPickChannel: (key: string) => void;
   query: string;
   onQueryChange: (value: string) => void;
@@ -35,8 +31,6 @@ interface SearchViewProps {
 }
 
 export function SearchView({
-  sections,
-  activeChannel,
   onPickChannel,
   query,
   onQueryChange,
@@ -56,10 +50,7 @@ export function SearchView({
   onOpenCreator,
 }: SearchViewProps) {
   return (
-                  <div className="project-layout">
-                    <aside className="sidebar">
-                      <ChannelNav sections={sections} activeKey={activeChannel} onPick={onPickChannel} />
-                    </aside>
+                  <div className="project-layout project-layout--single">
                     <div className="project-content">
                       <div className="search-bar">
                         <input

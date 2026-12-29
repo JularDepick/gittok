@@ -49,6 +49,12 @@ import { AppHeader } from "./components/AppHeader.tsx";
 import { BottomNav } from "./components/BottomNav.tsx";
 import { ChannelDrawer } from "./components/ChannelDrawer.tsx";
 import type { Tab } from "./types.ts";
+import {
+  buildRouteHash,
+  createDefaultRouteState,
+  parseRouteLocation,
+  type RouteState,
+} from "./routing.ts";
 import "../styles/main.css";
 
 export default function App({
@@ -61,17 +67,36 @@ export default function App({
   dataDateInfo: DataDateInfo;
 }) {
 
-  const [tab, setTabState] = useState<Tab>("home");
-  const setTab = useCallback((t: Tab) => {
-    setTabState(t);
+  const [routeState, setRouteState] = useState<RouteState>(() =>
+    typeof window === "undefined"
+      ? createDefaultRouteState("home")
+      : parseRouteLocation(window.location.hash, window.location.search),
+  );
+  const routeRef = useRef(routeState);
+  routeRef.current = routeState;
+  const navigateRoute = useCallback((patch: Partial<RouteState>, options?: { replace?: boolean }) => {
+    const next = { ...routeRef.current, ...patch };
+    const hash = buildRouteHash(next);
     try {
-      history.replaceState(null, "", t === "home" ? "#" : `#${t}`);
+      const url = `${window.location.pathname}${hash}`;
+      if (options?.replace) history.replaceState(null, "", url);
+      else history.pushState(null, "", url);
     } catch {
-      // 非浏览器/受限环境不报错，仅状态切换
+      /* 非浏览器/受限环境不报错,仅状态切换 */
     }
+    const resolved = parseRouteLocation(hash);
+    routeRef.current = resolved;
+    setRouteState(resolved);
   }, []);
-  // 我的页子视图（喜欢/收藏/关注；关注体系在任务书 B）
-  const [meView, setMeView] = useState<MeViewKey>("liked");
+  const tab = routeState.tab;
+  const meView = routeState.meView;
+  const searchQuery = routeState.searchQuery;
+  const activeChannel = routeState.activeChannel;
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => {
+    const labels: Record<Tab, string> = { home: "首页", search: "搜索", me: "我的" };
+    document.title = `Gittok · ${labels[tab]}`;
+  }, [tab]);
   const { preference: themePreference, resolved: resolvedTheme, setPreference: setThemePreference } = useTheme();
   const [cards, setCards] = useState<ProjectCard[]>([]);
   // ── 冻结式头片（二十二-0，2026-10-07）────────────────────────────────────────
@@ -152,12 +177,29 @@ export default function App({
   // 栈顶即当前创作者页；pop 到空数组回原 tab 原频道——tab/activeChannel 状态不动）
   const [viewStack, setViewStack] = useState<{ owner: string }[]>([]);
   const currentCreator = viewStack.length > 0 ? viewStack[viewStack.length - 1].owner : null;
+  useEffect(() => {
+    const onLocationChange = () => {
+      const next = parseRouteLocation(window.location.hash, window.location.search);
+      routeRef.current = next;
+      setRouteState(next);
+      setViewStack([]);
+      setDrawerOpen(false);
+    };
+    window.addEventListener("popstate", onLocationChange);
+    window.addEventListener("hashchange", onLocationChange);
+    return () => {
+      window.removeEventListener("popstate", onLocationChange);
+      window.removeEventListener("hashchange", onLocationChange);
+    };
+  }, []);
   const handleTabChange = useCallback(
     (nextTab: Tab) => {
       setViewStack([]);
-      setTab(nextTab);
+      setDrawerOpen(false);
+      if (routeRef.current.tab === nextTab) return;
+      navigateRoute(createDefaultRouteState(nextTab));
     },
-    [setTab],
+    [navigateRoute],
   );
   const [seen] = useState<Record<string, number>>(() => initialUserState?.seen ?? {});
   const seenRef = useRef(seen);
@@ -167,10 +209,8 @@ export default function App({
   // 二轮 G6：收藏夹展开的卡片网格与主信息流同一条列数反解。多个收藏夹共用同一容器宽
   // （.folder-cards 全宽），列数相同——一个 hook 量「我的页内容区」即可。
   const { cols: folderCols, shape: folderShape, ref: folderColsRef } = useResponsiveCols();
-  const [searchQuery, setSearchQuery] = useState("");
 
   const appBodyRef = useRef<HTMLDivElement>(null);
-  const [activeChannel, setActiveChannel] = useState<string>("recommended");
   const [channelEnter, setChannelEnter] = useState(false);
   // 会话随机种子：每次打开应用重新生成——同一次会话内各卡相对顺序稳定（滚动不跳变），
   // 刷新/重开后顺序在相关性骨架内重新洗牌（TikTok 式新鲜感，2026-09-05 拍板：刷新不能每次都一模一样）
@@ -180,8 +220,6 @@ export default function App({
   useEffect(() => {
     setShowAllCreators(false);
   }, [searchQuery]);
-  // 移动端频道抽屉开关（<768px 由 ☰ 打开；选中频道或点遮罩关闭，桌面无感）
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   /* 追加项目分片:保持已展示推荐序,只把新出现的卡按推荐序补到尾部。 */
   const appendProjects = useCallback((incoming: ProjectCard[]) => {
@@ -813,11 +851,16 @@ export default function App({
   // 频道切换（侧边栏目的地导航，无取消态）
   const switchChannel = useCallback(
     (key: string) => {
-      if (key !== activeChannel) setChannelEnter(true);
-      setActiveChannel(key);
+      const current = routeRef.current;
+      if (current.tab === "home" && current.activeChannel === key) {
+        appBodyRef.current?.scrollTo(0, 0);
+        return;
+      }
+      if (current.tab !== "home" || key !== current.activeChannel) setChannelEnter(true);
+      navigateRoute({ tab: "home", activeChannel: key });
       appBodyRef.current?.scrollTo(0, 0);
     },
-    [activeChannel],
+    [navigateRoute],
   );
 
   useEffect(() => {
@@ -830,10 +873,25 @@ export default function App({
   const pickChannelGoHome = useCallback(
     (key: string) => {
       setViewStack([]);
-      setTab("home");
       switchChannel(key);
     },
     [switchChannel],
+  );
+
+  const selectMeView = useCallback(
+    (view: MeViewKey) => {
+      if (routeRef.current.tab === "me" && routeRef.current.meView === view) return;
+      navigateRoute({ tab: "me", meView: view });
+    },
+    [navigateRoute],
+  );
+
+  const changeSearchQuery = useCallback(
+    (value: string) => {
+      if (routeRef.current.tab === "search" && routeRef.current.searchQuery === value) return;
+      navigateRoute({ tab: "search", searchQuery: value }, { replace: true });
+    },
+    [navigateRoute],
   );
 
   const toggleFolder = useCallback((colId: string) => {
@@ -842,7 +900,11 @@ export default function App({
 
   return (
     <div className="app">
-      <AppHeader tab={tab} onTabChange={handleTabChange} onOpenDrawer={() => setDrawerOpen(true)} />
+      <AppHeader
+        tab={tab}
+        onTabChange={handleTabChange}
+        onOpenDrawer={tab === "search" ? undefined : () => setDrawerOpen(true)}
+      />
 
       <div className="app-body" ref={appBodyRef}>
         {/* N5:主内容区边界——信息流/搜索/创作者页任何渲染崩溃都落进可恢复错误 UI。 */}
@@ -892,7 +954,7 @@ export default function App({
                 {tab === "me" && (
                   <MeView
                     meView={meView}
-                    onSelectView={setMeView}
+                    onSelectView={selectMeView}
                     likedCount={likedCards.length}
                     likedCards={likedCards}
                     likedSet={likedSet}
@@ -922,11 +984,9 @@ export default function App({
                 )}
                 {tab === "search" && (
                   <SearchView
-                    sections={sections}
-                    activeChannel={activeChannel}
                     onPickChannel={pickChannelGoHome}
                     query={searchQuery}
-                    onQueryChange={setSearchQuery}
+                    onQueryChange={changeSearchQuery}
                     featuredOnly={featuredOnly}
                     topicChips={topicChips}
                     hotPreview={hotPreview}
@@ -951,16 +1011,18 @@ export default function App({
         <AppFooter total={cards.length} />
       </div>
 
-      <ChannelDrawer
-        open={drawerOpen}
-        sections={sections}
-        activeKey={activeChannel}
-        onPick={(key) => {
-          pickChannelGoHome(key);
-          setDrawerOpen(false);
-        }}
-        onClose={() => setDrawerOpen(false)}
-      />
+      {tab !== "search" && (
+        <ChannelDrawer
+          open={drawerOpen}
+          sections={sections}
+          activeKey={activeChannel}
+          onPick={(key) => {
+            pickChannelGoHome(key);
+            setDrawerOpen(false);
+          }}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
 
       <BottomNav tab={tab} onTabChange={handleTabChange} />
 

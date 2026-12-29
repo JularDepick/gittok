@@ -1,0 +1,9 @@
+{
+  "name": "gitok-release",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-release.mjs",
+    "start": "node site/scripts/start-dist.mjs --path release/pages"
+  }
+}

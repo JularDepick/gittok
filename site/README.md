@@ -135,9 +135,9 @@ pnpm build
 pnpm start
 ```
 
-`pnpm start` 仅启动本地 Node 静态服务托管已构建的 `dist/`(不触发构建;默认 `http://localhost:3000`,可用 `PORT` 环境变量覆盖端口)。
+`pnpm start` 仅启动本地 Node 静态服务托管已构建的 `dist/`(不触发构建;默认监听 `0.0.0.0:3000`,可用 `PORT` 与 `HOST` 环境变量覆盖,本地访问 `http://127.0.0.1:3000`)。
 
-站点运行期需要同目录的 `data/`。预览完整部署包时,先在仓库根目录完成数据构建与 Pages 组装,再运行 `node site/scripts/start-dist.mjs pages`。
+ 站点运行期需要同目录的 `data/`。`start-dist.mjs` 通过标准标志 `--path <目录>` 或 `--path=<目录>` 指定 `index.html` 所在目录;相对路径以当前工作目录为基址(例如在 `site/` 下传 `--path ../dist`,在仓库根传 `--path release/pages`)。预览完整部署包时,先在仓库根目录运行 `pnpm build`,再运行根目录 `pnpm start`(等效于 `node site/scripts/start-dist.mjs --path release/pages`)。
 
 ## 数据加载
 
@@ -193,4 +193,4 @@ Pages 部署包以 `pages/` 为根目录,站点运行期通过相对路径 `./da
 
 工作流使用严格 shell,任一步命令失败即停止,后续步骤与部署 job 不会执行;上传前还会校验 `pages/` 的入口、数据清单与关键索引文件。
 
-组装完成后可在仓库根目录运行 `node site/scripts/start-dist.mjs pages` 预览完整部署包。
+组装完成后可在仓库根目录运行 `pnpm start` 预览完整部署包,也可直接指定目录运行 `node site/scripts/start-dist.mjs --path ./release/pages`。

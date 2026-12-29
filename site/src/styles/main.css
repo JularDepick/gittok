@@ -97,7 +97,8 @@
   --max-width: 1650px;
   /* 仅使用浏览器可用字体,不分发字体文件。 */
   --font-serif:
-    ui-serif, Georgia, "Times New Roman", "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+    "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", SimSun, "AR PL UMing CN",
+    Georgia, "Times New Roman", serif;
   /* 十二轮：`--project-card-h`（288px 定高）退场——卡高＝内容自然高度（块八口径）。
      `--project-col-min`（653px）随 auto-fill 兜底轨道一并退役（列宽算式只认 --project-cols）。 */
   --project-row-gap: 16px;
@@ -3285,7 +3286,6 @@ button {
 /* 换行不截断：示例里有整条 URL（最长一行 88 字符 ≈ 677px），
    原 white-space:pre 在 311px 的卡里静默藏掉大半行（实测最坏 510px 不可见） */
 .agent-example code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   line-height: 1.7;
   color: var(--text);

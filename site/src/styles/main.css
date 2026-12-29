@@ -3562,6 +3562,8 @@ button {
   font-size: 0.82rem;
   line-height: 1.7;
   color: var(--text-muted);
+  display: inline-block;
+  cursor: help;
 }
 .settings-options {
   display: flex;

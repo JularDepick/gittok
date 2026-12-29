@@ -53,7 +53,7 @@ export function DeepReadSlot({ text, state }: { text?: string; state: DetailStat
           {text}
         </p>
       ) : state === "missing" ? (
-        <p className={`detail-detail-empty${viaSwap ? " detail-swap-in" : ""}`}>暂无深度解读</p>
+        <p className={`detail-detail-empty${viaSwap ? " detail-swap-in" : ""}`} title="暂无深度解读">—</p>
       ) : (
         <div className="detail-detail-loading" role="status" aria-live="polite">
           <span className="detail-loading-dot" aria-hidden="true" />

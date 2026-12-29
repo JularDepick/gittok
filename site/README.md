@@ -158,7 +158,7 @@ pnpm start
 
 `site/src/public/robots.txt` 与 `site/src/public/sitemap.xml` 会随站点构建输出到产物根目录;构建整理脚本 `site/scripts/finalize-dist.mjs` 向入口 `index.html` 的挂载点注入 `noscript` 语义介绍,供不执行脚本的爬虫读取正文摘要,浏览器正常渲染时不会重复展示。
 
-根目录组装脚本会把 `repo-assets/images/repository-open-graph.png` 复制到 Pages 包的同路径,供社交卡片引用;校验脚本同时检查 `robots.txt`、`sitemap.xml` 与该图片。
+校验脚本同时检查 `robots.txt` 与 `sitemap.xml`。
 
 ## 相对路径
 

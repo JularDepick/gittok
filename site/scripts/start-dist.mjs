@@ -44,7 +44,7 @@ try {
 
 const logger = createLogger(SCOPE, { debug: options.debug });
 const root = options.path ? resolveFromCwd(options.path) : SITE_DIST_DIR;
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 61229);
 const host = process.env.HOST || "0.0.0.0";
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -102,6 +102,7 @@ server.on("error", (error) => {
 });
 server.listen(port, host, () => {
   const displayHost = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host;
-  logger.info(`站点目录: ${root}`);
-  logger.info(`监听 http://${host}:${port} (本地 http://${displayHost}:${port})`);
+  logger.info(`站点路径: ${root}`);
+  logger.info(`监听地址: http://${host}:${port}`);
+  logger.info(`本地访问: http://${displayHost}:${port}`);
 });

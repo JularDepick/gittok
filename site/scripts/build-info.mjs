@@ -17,6 +17,12 @@ export function formatUtcTime(value) {
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} (UTC)`;
 }
 
+export function formatUtcDate(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}(UTC)`;
+}
+
 export function createBuildInfo() {
   let updatedAt = new Date().toISOString();
   try {
@@ -30,6 +36,7 @@ export function createBuildInfo() {
   return {
     updatedAt,
     updatedAtText: formatUtcTime(updatedAt) ?? formatUtcTime(new Date()),
+    updatedAtDateText: formatUtcDate(updatedAt) ?? formatUtcDate(new Date()),
     repositoryUrl: REPOSITORY_URL,
     repositoryLabel: "JularDepick/gittok",
     dataSourceUrl: DATA_SOURCE_URL,

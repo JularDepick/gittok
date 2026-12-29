@@ -15,6 +15,8 @@
  *   3. 分区 tab 与 「存量 category / 新版 categoryLabel」三级映射集中在本模块，避免散落各处再漂移。
  */
 
+import { SITE_BUILD_INFO } from "../../../shared/build-info.ts";
+
 export interface SectionDef {
   key: string;
   icon: string;
@@ -29,7 +31,7 @@ export const CAT_KEY_PREFIX = "cat:";
 export const DYNAMIC_SECTIONS: SectionDef[] = [
   { key: "recommended", icon: "sparkles", title: "推荐", desc: "为你挑选" },
   { key: "hot", icon: "flame", title: "热门", desc: "正在被大众发现" },
-  { key: "daily", icon: "trending-up", title: "每日", desc: "今天新出/在涨" },
+  { key: "daily", icon: "trending-up", title: SITE_BUILD_INFO.updatedAtDateText, desc: `${SITE_BUILD_INFO.updatedAtDateText} 新出/在涨` },
   { key: "fun", icon: "party-popper", title: "乐趣", desc: "好玩得想点开" },
   { key: "following", icon: "heart", title: "关注", desc: "关注创作者的项目" },
 ];

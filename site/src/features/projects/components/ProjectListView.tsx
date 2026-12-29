@@ -121,9 +121,6 @@ export function ProjectListView({
                                 <Heart size={16} className="icon" />
                                 还没有关注任何人
                               </p>
-                              <p className="hint">
-                                去项目卡片上点创作者名即可关注；关注保存在这台浏览器，TA 的项目会出现在关注频道
-                              </p>
                             </div>
                           )}
                           {/* 冻结式头片冷窗：切到尚无数据的频道 = 加载态（不渲染残缺序） */}
@@ -149,8 +146,8 @@ export function ProjectListView({
                                   <SectionIcon icon={activeSection.icon} size={18} />
                                 </span>
                                 <span className="ch-title">{activeSection.title}</span>
-                                <span className="ch-count">
-                                  共 {totalCount} 张 · {activeSection.desc}
+                                <span className="ch-count" title={activeSection.desc}>
+                                  共 {totalCount} 张
                                 </span>
                               </div>
                               <VirtualProjectList

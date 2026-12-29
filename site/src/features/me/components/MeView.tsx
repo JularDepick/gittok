@@ -140,7 +140,6 @@ export function MeView({
                                 <Inbox size={16} className="icon" />
                                 还没有喜欢的项目
                               </p>
-                              <p className="hint">在项目详情中点赞即可开始喜欢</p>
                             </div>
                           ) : (
                             <VirtualProjectList
@@ -169,7 +168,6 @@ export function MeView({
                                 <Inbox size={16} className="icon" />
                                 还没有收藏夹
                               </p>
-                              <p className="hint">在项目详情中点击收藏按钮即可收藏</p>
                             </div>
                           )}
 
@@ -211,7 +209,7 @@ export function MeView({
                                   {expanded && (
                                     <div className="folder-cards">
                                       {colCards.length === 0 && (
-                                        <p className="folder-empty">暂未匹配到项目卡片（数据可能已更新）</p>
+                                        <p className="folder-empty" title="项目数据可能已更新">暂无匹配项目</p>
                                       )}
                                       {colCards.length > 0 && (
                                         <div
@@ -274,10 +272,6 @@ export function MeView({
                           {following.length === 0 ? (
                             <div className="status">
                               <p>还没有关注任何人</p>
-                              <p className="hint">
-                                去项目卡片上点创作者名即可关注；关注保存在这台浏览器，TA
-                                之后的新项目会出现在关注频道
-                              </p>
                             </div>
                           ) : (
                             <div className="creator-list">
@@ -323,9 +317,9 @@ export function MeView({
                           <section className="settings-section">
                             <div className="settings-header">
                               <h2 className="settings-title">主题色</h2>
-                              <p className="settings-hint">
-                                当前生效:{resolvedTheme === "light" ? "亮色" : "暗色"}。跟随系统时会随系统外观自动切换。
-                              </p>
+                              <span className="settings-hint" title={`当前生效:${resolvedTheme === "light" ? "亮色" : "暗色"}；跟随系统时会随系统外观自动切换`}>
+                                {resolvedTheme === "light" ? "亮色" : "暗色"}
+                              </span>
                             </div>
                             <div className="settings-options" role="radiogroup" aria-label="主题色">
                               {THEME_OPTIONS.map((option) => (
@@ -346,9 +340,9 @@ export function MeView({
                           <section className="settings-section">
                             <div className="settings-header">
                               <h2 className="settings-title">推荐偏好</h2>
-                              <p className="settings-hint">
-                                选择更想看的类别后,推荐频道会提高该类别的比例。当前:{preferredCategory ?? "不指定"}。
-                              </p>
+                              <span className="settings-hint" title="选择更想看的类别后,推荐频道会提高该类别的比例">
+                                {preferredCategory ?? "不指定"}
+                              </span>
                             </div>
                             <div className="settings-options" role="radiogroup" aria-label="推荐偏好">
                               {PREFERENCE_OPTIONS.map((option) => (
@@ -369,10 +363,9 @@ export function MeView({
                           <section className="settings-section">
                             <div className="settings-header">
                               <h2 className="settings-title">数据备份</h2>
-                              <p className="settings-hint">
-                                收藏 / 点赞 /
-                                关注数据保存在本浏览器。换浏览器或清理缓存前先备份；「恢复数据」可把备份迁移到新设备。
-                              </p>
+                              <span className="settings-hint" title="收藏 / 点赞 / 关注数据保存在本浏览器，换浏览器或清理缓存前先备份">
+                                本地数据
+                              </span>
                             </div>
                             <div className="storage-tools-buttons">
                               <button className="storage-tool-btn" onClick={backup.exportBackup}>
@@ -391,9 +384,7 @@ export function MeView({
                             {backup.pendingImport && (
                               <div className="storage-import-panel">
                                 <p className="storage-import-info">
-                                  已读取备份文件
-                                  {backup.pendingImport.exportedAt ? `（导出时间 ${backup.pendingImport.exportedAt}）` : ""}
-                                  ，请选择导入方式：
+                                  已读取备份文件{backup.pendingImport.exportedAt ? `（${backup.pendingImport.exportedAt}）` : ""}
                                 </p>
                                 <div className="storage-import-actions">
                                   <button className="storage-tool-btn" onClick={() => backup.applyImport("merge")}>

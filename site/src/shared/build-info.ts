@@ -3,6 +3,7 @@
 export interface SiteBuildInfo {
   updatedAt: string;
   updatedAtText: string;
+  updatedAtDateText: string;
   repositoryUrl: string;
   repositoryLabel: string;
   dataSourceUrl: string;

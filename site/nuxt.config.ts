@@ -48,7 +48,7 @@ export default defineNuxtConfig({
         { name: "viewport", content: "width=device-width, initial-scale=1.0, viewport-fit=cover" },
         {
           name: "description",
-          content: "Gittok 是用中文浏览 GitHub 开源项目的发现与收藏站点，提供推荐、热门、每日、分类与搜索，帮助你快速找到值得关注的项目并管理喜欢、收藏与关注。",
+          content: `Gittok 是用中文浏览 GitHub 开源项目的发现与收藏站点，提供推荐、热门、${buildInfo.updatedAtDateText} 数据、分类与搜索，帮助你快速找到值得关注的项目并管理喜欢、收藏与关注。`,
         },
         { name: "keywords", content: "Gittok,GitHub,开源项目,项目发现,中文推荐,热门项目,AI 工具,创意项目,项目收藏" },
         { name: "robots", content: "index, follow, max-image-preview:large" },
@@ -61,17 +61,14 @@ export default defineNuxtConfig({
         { property: "og:title", content: "Gittok — 浏览 GitHub 好项目" },
         {
           property: "og:description",
-          content: "用中文浏览 GitHub 开源项目，按推荐、热门、每日与分类发现好项目，并管理喜欢、收藏与关注。",
+          content: `用中文浏览 GitHub 开源项目，按推荐、热门、${buildInfo.updatedAtDateText} 数据与分类发现好项目，并管理喜欢、收藏与关注。`,
         },
-        { property: "og:image", content: "https://julardepick.github.io/gittok/repo-assets/images/repository-open-graph.png" },
-        { property: "og:image:alt", content: "Gittok — 浏览 GitHub 好项目" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: "Gittok — 浏览 GitHub 好项目" },
         {
           name: "twitter:description",
-          content: "用中文浏览 GitHub 开源项目，按推荐、热门、每日与分类发现好项目，并管理喜欢、收藏与关注。",
+          content: `用中文浏览 GitHub 开源项目，按推荐、热门、${buildInfo.updatedAtDateText} 数据与分类发现好项目，并管理喜欢、收藏与关注。`,
         },
-        { name: "twitter:image", content: "https://julardepick.github.io/gittok/repo-assets/images/repository-open-graph.png" },
       ],
       link: [
         { rel: "icon", type: "image/svg+xml", href: "./favicon.svg" },

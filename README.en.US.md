@@ -13,29 +13,40 @@
 
 ---
 
-gitok is a static web application for browsing open-source projects on GitHub. It presents curated projects in a card-based stream, with channel and category browsing, project and creator search, likes, collections, following, theme options, and local data backup and restore.
+gitok is a GitHub open-source project discovery and collection site for Chinese-speaking developers and technology enthusiasts. It helps you find projects worth following by interest and manage your likes, collections, and follows in one place.
 
 ## Features
 
-- Recommended, popular, daily, fun, and following channels
-- AI, creative, tools, and resources categories
-- Project search, project details, and creator pages
-- Likes, collections, and following
-- Light, dark, and system themes
-- Recommendation preferences and local backup and restore
+### Discover and explore
 
-## Data and runtime
+- Recommended, popular, daily, fun, and following channels for different browsing needs
+- AI, creative, tools, and resources categories for quick exploration by topic
+- Search by project name, description, tags, and creator
+- Set recommendation preferences to make the recommended channel better match your interests
 
-The site is a pure frontend static application. At runtime it reads same-site data and does not call the upstream site directly. Project data is refreshed daily and published to GitHub Pages.
+### Project details and interactions
 
-Upstream data source: [Chestnuts-Sisyphus/gittok](https://github.com/Chestnuts-Sisyphus/gittok)
+- Project cards show source, summary, language, stars, momentum, and tags
+- Project details provide a brief introduction, in-depth analysis, and a GitHub homepage link
+- Like or dislike projects, add them to collections, and follow creators
+- Manage likes, collections, and following on the Me page
 
-## Development
+### Personalization and local data
 
-See [site/README.md](./site/README.md) for the source layout, build, and deployment instructions.
+- Light, dark, and system-following themes
+- Likes, collections, following, recommendation preferences, and other data are stored in the current browser
+- Export data backups and merge-import or fully restore them on a new device
 
-## Copyright and license
+## Copyright
 
 Copyright &copy; 2026 JularDepick
 
-This repository is licensed under the [Apache-2.0 License](./LICENSE). Commits with `merge` in their titles and Pages online data follow the [upstream license](https://github.com/Chestnuts-Sisyphus/gittok/blob/master/LICENSE). Online data is not covered by this repository's copyright notice; see [COPYRIGHT](./COPYRIGHT).
+See [COPYRIGHT](./COPYRIGHT). Online data is not covered by this repository's copyright notice.
+
+## License
+
+This repository is licensed under the [Apache-2.0 License](./LICENSE). Pages online data follows the [upstream license](https://github.com/Chestnuts-Sisyphus/gittok/blob/master/LICENSE).
+
+## Related links
+
+- Web reference and online data source: [Chestnuts-Sisyphus/gittok](https://github.com/Chestnuts-Sisyphus/gittok)

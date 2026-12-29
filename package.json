@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-release.mjs",
+    "build": "node scripts/build-release-pages.mjs",
     "start": "node site/scripts/start-dist.mjs --path release/pages"
   }
 }

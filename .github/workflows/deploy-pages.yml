@@ -46,7 +46,7 @@ jobs:
       - name: Assemble Pages package
         run: node scripts/assemble-pages.mjs --site-dist site/dist --data data --out pages
       - name: Verify Pages package
-        run: node scripts/verify-pages.mjs pages
+        run: node scripts/verify-pages.mjs --path pages
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact

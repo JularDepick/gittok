@@ -2,9 +2,12 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { parseCliArgs, runCli } from "./lib/cli.mjs";
+import { pathExists } from "./lib/fs.mjs";
+import { createLogger } from "./lib/logger.mjs";
 
-const root = path.resolve(process.argv[2] ?? "pages");
-const requiredFiles = [
+const SCOPE = "verify-pages";
+const REQUIRED_FILES = [
   "index.html",
   "data/manifest.json",
   "data/indexes/projects.json",
@@ -13,22 +16,24 @@ const requiredFiles = [
 ];
 
 async function main() {
-  for (const relative of requiredFiles) {
+  const options = parseCliArgs(process.argv.slice(2), {
+    path: { type: "string", default: "pages" },
+    debug: { type: "boolean", default: false },
+  });
+  const logger = createLogger(SCOPE, { debug: options.debug });
+  const root = path.resolve(process.cwd(), options.path);
+  for (const relative of REQUIRED_FILES) {
     const file = path.join(root, relative);
-    const info = await stat(file);
-    if (!info.isFile() || info.size === 0) throw new Error(`Pages 包缺少有效文件: ${relative}`);
+    const info = await stat(file).catch(() => null);
+    if (!info || !info.isFile() || info.size === 0) throw new Error(`Pages 包缺少有效文件: ${relative}`);
   }
-  const assets = await stat(path.join(root, "assets"));
-  if (!assets.isDirectory()) throw new Error("Pages 包缺少 assets 目录");
+  const assets = path.join(root, "assets");
+  if (!(await pathExists(assets)) || !(await stat(assets)).isDirectory()) throw new Error("Pages 包缺少 assets 目录");
   const manifest = JSON.parse(await readFile(path.join(root, "data", "manifest.json"), "utf8"));
   const counts = manifest?.counts;
-  if (!counts || counts.projects <= 0 || counts.pages <= 0 || counts.details <= 0) {
-    throw new Error("Pages 包数据清单计数无效");
-  }
-  console.log(JSON.stringify({ root, counts }));
+  if (!counts || counts.projects <= 0 || counts.pages <= 0 || counts.details <= 0) throw new Error("Pages 包数据清单计数无效");
+  logger.info(`校验通过: ${counts.projects} 个项目, ${counts.pages} 个分页, ${counts.details} 个详情 -> ${root}`);
+  logger.debug(`清单计数: featured=${counts.featured}, categories=${counts.categories}, categoryPages=${counts.categoryPages}`);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
-});
+runCli(SCOPE, main);

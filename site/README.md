@@ -137,7 +137,7 @@ pnpm start
 
 `pnpm start` 仅启动本地 Node 静态服务托管已构建的 `dist/`(不触发构建;默认监听 `0.0.0.0:3000`,可用 `PORT` 与 `HOST` 环境变量覆盖,本地访问 `http://127.0.0.1:3000`)。
 
- 站点运行期需要同目录的 `data/`。`start-dist.mjs` 通过标准标志 `--path <目录>` 或 `--path=<目录>` 指定 `index.html` 所在目录;相对路径以当前工作目录为基址(例如在 `site/` 下传 `--path ../dist`,在仓库根传 `--path release/pages`)。预览完整部署包时,先在仓库根目录运行 `pnpm build`,再运行根目录 `pnpm start`(等效于 `node site/scripts/start-dist.mjs --path release/pages`)。
+站点运行期需要同目录的 `data/`。`start-dist.mjs` 通过标准标志 `--path <目录>` 或 `--path=<目录>` 指定 `index.html` 所在目录;相对路径以当前工作目录为基址(例如在 `site/` 下传 `--path ../dist`,在仓库根传 `--path release/pages`)。预览完整部署包时,先在仓库根目录运行 `pnpm build`,再运行根目录 `pnpm start`(等效于 `node site/scripts/start-dist.mjs --path release/pages`)。
 
 ## 数据加载
 
@@ -146,7 +146,7 @@ pnpm start
 - 滚动接近当前列表末尾时,按 `data/indexes/projects.json` 顺序加载 `data/projects/pages/` 下的项目分片。
 - 分类频道通过 `data/indexes/categories.json` 与 `data/categories/<key>/pages/` 加载对应分类分片。
 - 搜索与其他频道在需要时按需加载全部项目分片;详情通过 `data/details/<owner>/<name>.json` 单卡分片读取。
-- 完整部署包由仓库根目录脚本将 `site/dist/` 与 `data/` 组装进 `pages/`;`site/` 构建产物本身不包含数据。
+- 完整部署包由仓库根目录脚本将 `site/dist/` 与分片数据组装进 `release/pages/`;`site/` 构建产物本身不包含数据。
 
 ## 构建期信息
 
@@ -173,24 +173,22 @@ pnpm start
 
 每日 UTC 00:00 由 `.github/workflows/deploy-pages.yml` 执行一次构建与发布,不配置推送触发;也可以在 Actions 页面手动运行该工作流。
 
-- `upstream-data/`: 从上游站点下载的原始 JSON。
-- `data/`: 分片脚本生成的站点数据,包含项目分片、分类分片、详情分片、索引、元数据与统计。
+- `build/`: 本地一键构建的工作区,包含上游原始数据、分片数据、站点构建副本、Pages 包与阶段日志。
+- `release/pages/`: 本地一键构建的最终 Pages 部署包。
 - `site/`: 站点源码;`site/dist/` 为站点构建产物。
-- `pages/`: 最终部署包,由 `site/dist/` 内容与 `data/` 合并生成。
+- 定时工作流仍使用根目录 `upstream-data/`、`data/` 与 `pages/` 作为临时产物路径。
 
 本地执行完整构建:
 
 ```bash
-pnpm --dir site install --frozen-lockfile
-node scripts/fetch-upstream.mjs --out upstream-data
-node scripts/shard-data.mjs --input upstream-data --output data
-pnpm --dir site build
-node scripts/assemble-pages.mjs --site-dist site/dist --data data --out pages
-node scripts/verify-pages.mjs pages
+pnpm build
+pnpm start
 ```
 
-Pages 部署包以 `pages/` 为根目录,站点运行期通过相对路径 `./data/` 读取同站数据。
+根目录 `pnpm build` 会清理 `build/` 后依次执行依赖安装、上游数据下载、分片生成、site 构建、Pages 组装与校验,最终复制到 `release/pages/`;阶段日志保存在 `build/logs/`,传入 `--debug` 时同步输出到控制台。根目录 `scripts/lib/` 提供共享的命令行参数、日志、格式化、文件检查、路径与子进程工具。
+
+Pages 部署包以自身目录为根目录,站点运行期通过相对路径 `./data/` 读取同站数据。
 
 工作流使用严格 shell,任一步命令失败即停止,后续步骤与部署 job 不会执行;上传前还会校验 `pages/` 的入口、数据清单与关键索引文件。
 
-组装完成后可在仓库根目录运行 `pnpm start` 预览完整部署包,也可直接指定目录运行 `node site/scripts/start-dist.mjs --path ./release/pages`。
+组装完成后可在仓库根目录运行 `pnpm start` 预览 `release/pages/`,也可直接指定目录运行 `node site/scripts/start-dist.mjs --path ./release/pages`。

@@ -3,29 +3,15 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { parseCliArgs, runCli } from "./lib/cli.mjs";
+import { createLogger } from "./lib/logger.mjs";
 
+const SCOPE = "shard-data";
 const RAW_FILES = ["feed.json", "feed-head.json", "feed-details.json"];
 const CATEGORY_LABELS = { ai: "AI", fun: "创意", tool: "工具", learning: "资源" };
 const LABEL_CATEGORIES = Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([key, label]) => [label, key]));
 const CATEGORY_ORDER = ["ai", "fun", "tool", "learning"];
 const PIPELINE_VERSION = "1.0.0";
-
-function parseArgs(argv) {
-  const out = {};
-  for (let i = 0; i < argv.length; i++) {
-    const key = argv[i];
-    if (!key.startsWith("--")) continue;
-    const name = key.slice(2);
-    const value = argv[i + 1];
-    if (value && !value.startsWith("--")) {
-      out[name] = value;
-      i++;
-    } else {
-      out[name] = true;
-    }
-  }
-  return out;
-}
 
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -98,17 +84,27 @@ async function writeJson(file, value, pretty = false) {
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const inputDir = path.resolve(typeof args.input === "string" ? args.input : "upstream-data");
-  const outDir = path.resolve(typeof args.output === "string" ? args.output : "data");
-  const pageSize = Number(args["page-size"] ?? 100);
-  const pageMaxBytes = Number(args["page-max-bytes"] ?? 200 * 1024);
-  const sourceUrl = typeof args["source-url"] === "string" ? args["source-url"] : "https://chestnuts-sisyphus.github.io/gittok/";
-  const force = Boolean(args.force);
+  const options = parseCliArgs(process.argv.slice(2), {
+    input: { type: "string", default: "upstream-data" },
+    output: { type: "string", default: "data" },
+    "page-size": { type: "string", default: "100" },
+    "page-max-bytes": { type: "string", default: String(200 * 1024) },
+    "source-url": { type: "string", default: "https://chestnuts-sisyphus.github.io/gittok/" },
+    force: { type: "boolean", default: false },
+    debug: { type: "boolean", default: false },
+  });
+  const logger = createLogger(SCOPE, { debug: options.debug });
+  const inputDir = path.resolve(process.cwd(), options.input);
+  const outDir = path.resolve(process.cwd(), options.output);
+  const pageSize = Number(options["page-size"]);
+  const pageMaxBytes = Number(options["page-max-bytes"]);
+  const sourceUrl = options["source-url"];
+  const force = options.force;
   if (!Number.isInteger(pageSize) || pageSize <= 0) throw new Error("page-size 必须是正整数");
   if (!Number.isFinite(pageMaxBytes) || pageMaxBytes <= 0) throw new Error("page-max-bytes 必须是正数");
   if (outDir === process.cwd() || outDir === path.parse(outDir).root) throw new Error("输出目录不能是工作目录或磁盘根目录");
   if (path.basename(outDir) !== "data" && !force) throw new Error("输出目录应以 data 结尾;如确需使用其他目录请加 --force");
+  logger.info(`生成站点分片: ${inputDir} -> ${outDir}`);
 
   const raw = {};
   const sourceFiles = [];
@@ -268,10 +264,9 @@ async function main() {
   };
   await writeJson(path.join(outDir, "stats/summary.json"), stats, true);
 
-  console.log(JSON.stringify({ outDir, manifest: manifest.counts, pages: projectPages.length, categories: categories.map(({ key, count, pages }) => ({ key, count, pages: pages.length })) }, null, 2));
+  logger.info(`完成: ${canonical.length} 个项目, ${projectPages.length} 个项目分片, ${categoryPageCount} 个分类分片, ${detailCount} 个详情`);
+  logger.debug(`分类: ${categories.map((category) => `${category.label} ${category.count}`).join(", ")}`);
+  logger.debug(`详情覆盖: ${withDetail}/${detailCount}`);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.stack || error.message : String(error));
-  process.exit(1);
-});
+runCli(SCOPE, main);

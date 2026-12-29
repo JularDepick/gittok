@@ -15,4 +15,8 @@ for (const name of fs.readdirSync(publicDir)) {
 }
 fs.rmSync(publicDir, { recursive: true, force: true });
 fs.rmSync(path.join(dist, "nitro.json"), { force: true });
+/* 站点使用 hash 路由,不需要 Nuxt 生成的 SPA 回退页。 */
+for (const name of ["200.html", "404.html"]) {
+  fs.rmSync(path.join(dist, name), { force: true });
+}
 console.log("[finalize-dist] 产物已整理到 dist/");

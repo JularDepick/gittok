@@ -22,3 +22,8 @@ v*-*.md
 site/node_modules/
 site/dist/
 site/*.local
+
+# site data pipeline
+/upstream-data/
+/data/
+/pages/

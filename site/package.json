@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "node scripts/clean-dist.mjs && nuxt generate && node scripts/finalize-dist.mjs",
-    "preview": "nuxt preview"
+    "start": "node scripts/start-dist.mjs"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.9",

@@ -1,46 +1,151 @@
 /**
- * 用户数据持久化:localStorage 键名与读写封装。
- * 模块加载即执行旧前缀 key 迁移(在任何 load 之前)。
+ * 用户数据持久化:
+ * - localStorage: 简短配置与索引/指针数据(点赞/点踩 repo 列表、收藏夹元数据、关注列表、偏好)
+ * - IndexedDB: 卡片快照与会增长的 seen/interactions 行为数据
+ * 所有数据键统一使用 gitok: 前缀。
  */
 
-import { loadSafe, saveDual, migrateLegacyKeys } from "../../shared/storage/safe-storage.ts";
-import type { Collection, Feedback, InteractionRecord, Preferences } from "../model/user.ts";
+import { loadSafe, saveDual } from "../../shared/storage/safe-storage.ts";
+import { LEGACY_KEY_MAP, STORAGE_KEYS } from "../../shared/storage/keys.ts";
+import { saveCollectionSnapshots, saveLikedSnapshots } from "../../shared/storage/snapshots.ts";
+import type { ProjectCard } from "../model/project.ts";
+import type { Collection, Feedback, Preferences } from "../model/user.ts";
 
-export const FEEDBACK_KEY = "gittok-feedback";
-export const PREFERENCES_KEY = "gittok-preferences";
-export const COLLECTIONS_KEY = "gittok-collections";
-export const SEEN_KEY = "gittok-seen";
-export const INTERACTIONS_KEY = "gittok-interactions";
-export const FOLLOWING_KEY = "gittok-following";
-/** 6 个主数据 key(导出/完全恢复的白名单;导入备份也用它) */
-export const ALL_STORAGE_KEYS = [
+export const FEEDBACK_KEY = STORAGE_KEYS.feedback;
+export const PREFERENCES_KEY = STORAGE_KEYS.preferences;
+export const COLLECTIONS_KEY = STORAGE_KEYS.collections;
+export const SEEN_KEY = STORAGE_KEYS.seen;
+export const INTERACTIONS_KEY = STORAGE_KEYS.interactions;
+export const FOLLOWING_KEY = STORAGE_KEYS.following;
+
+/** 继续留在 localStorage 的主数据 key。 */
+export const LOCAL_STORAGE_KEYS = [
   FEEDBACK_KEY,
   PREFERENCES_KEY,
   COLLECTIONS_KEY,
-  SEEN_KEY,
-  INTERACTIONS_KEY,
   FOLLOWING_KEY,
 ];
 
-/* 一次性迁移:旧前缀 key -> 新前缀(模块顶层,任何 load 之前) */
-migrateLegacyKeys();
+export function parseFeedbackRaw(raw: string): {
+  likes: string[];
+  dislikes: string[];
+  likedSnapshots: Record<string, ProjectCard>;
+} | null {
+  try {
+    const parsed = JSON.parse(raw) as Partial<Feedback> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      likes: Array.isArray(parsed.likes) ? parsed.likes.filter((r): r is string => typeof r === "string") : [],
+      dislikes: Array.isArray(parsed.dislikes) ? parsed.dislikes.filter((r): r is string => typeof r === "string") : [],
+      likedSnapshots:
+        parsed.likedSnapshots && typeof parsed.likedSnapshots === "object" ? parsed.likedSnapshots : {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function parseCollectionsRaw(raw: string): Collection[] | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const out: Collection[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const col = item as Partial<Collection>;
+      out.push({
+        id: String(col.id ?? ""),
+        name: String(col.name ?? ""),
+        repos: Array.isArray(col.repos) ? col.repos.filter((r): r is string => typeof r === "string") : [],
+        createdAt: String(col.createdAt ?? ""),
+        isAuto: Boolean(col.isAuto),
+        ...(typeof col.sourceTag === "string" ? { sourceTag: col.sourceTag } : {}),
+        ...(col.snapshots && typeof col.snapshots === "object" ? { snapshots: col.snapshots } : {}),
+      });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** 旧键迁移:gittok-* / os-feed-* -> gitok:*,快照转入 IndexedDB。 */
+export async function migrateLegacyStorage(): Promise<void> {
+  for (const [oldKey, newKey] of Object.entries(LEGACY_KEY_MAP)) {
+    try {
+      const oldRaw = localStorage.getItem(oldKey);
+      if (oldRaw === null) continue;
+      const hasNew = localStorage.getItem(newKey) !== null;
+      if (!hasNew) {
+        if (newKey === FEEDBACK_KEY) {
+          const parsed = parseFeedbackRaw(oldRaw);
+          if (!parsed) continue;
+          if (Object.keys(parsed.likedSnapshots).length > 0) {
+            const ok = await saveLikedSnapshots(parsed.likedSnapshots);
+            if (!ok) {
+              console.warn(`[gitok-storage] 迁移 ${oldKey} 的快照失败,保留旧键`);
+              continue;
+            }
+          }
+          saveDual(FEEDBACK_KEY, { likes: parsed.likes, dislikes: parsed.dislikes });
+        } else if (newKey === COLLECTIONS_KEY) {
+          const parsed = parseCollectionsRaw(oldRaw);
+          if (!parsed) continue;
+          const snapshots: Record<string, Record<string, ProjectCard>> = {};
+          const meta = parsed.map((col) => {
+            if (col.snapshots && Object.keys(col.snapshots).length > 0) snapshots[col.id] = col.snapshots;
+            const { snapshots: _snapshots, ...rest } = col;
+            return rest;
+          });
+          if (Object.keys(snapshots).length > 0) {
+            const ok = await saveCollectionSnapshots(snapshots);
+            if (!ok) {
+              console.warn(`[gitok-storage] 迁移 ${oldKey} 的快照失败,保留旧键`);
+              continue;
+            }
+          }
+          saveDual(COLLECTIONS_KEY, meta);
+        } else {
+          localStorage.setItem(newKey, oldRaw);
+        }
+      }
+      localStorage.removeItem(oldKey);
+    } catch (e) {
+      console.warn(`[gitok-storage] 迁移 ${oldKey} -> ${newKey} 失败:`, e);
+    }
+  }
+}
 
 export function loadFeedback(): Feedback {
   const parsed = loadSafe<Partial<Feedback>>(FEEDBACK_KEY, {});
   return {
-    likes: parsed.likes ?? [],
-    dislikes: parsed.dislikes ?? [],
-    likedSnapshots: parsed.likedSnapshots ?? {},
+    likes: Array.isArray(parsed.likes) ? parsed.likes : [],
+    dislikes: Array.isArray(parsed.dislikes) ? parsed.dislikes : [],
+    likedSnapshots: {},
   };
 }
 
 export function saveFeedback(fb: Feedback): void {
-  /* bak 轻量版:只存列表不存快照(~10KB 内);恢复后快照由迁移逻辑用当天数据重补 */
-  saveDual(FEEDBACK_KEY, fb, { likes: fb.likes, dislikes: fb.dislikes });
+  void saveFeedbackAsync(fb);
+}
+
+export async function saveFeedbackAsync(fb: Feedback): Promise<void> {
+  const meta = { likes: fb.likes, dislikes: fb.dislikes };
+  saveDual(FEEDBACK_KEY, meta, meta);
+  await saveLikedSnapshots(fb.likedSnapshots ?? {});
 }
 
 export function loadPreferences(): Preferences {
-  return loadSafe<Preferences>(PREFERENCES_KEY, { tagWeights: {}, lastUpdateTs: "" });
+  const raw = loadSafe<Preferences & { preferredZone?: string | null }>(PREFERENCES_KEY, {
+    tagWeights: {},
+    lastUpdateTs: "",
+  });
+  if (raw.preferredZone !== undefined && raw.preferredCategory === undefined) {
+    const { preferredZone, ...rest } = raw;
+    return { ...rest, preferredCategory: preferredZone };
+  }
+  const { preferredZone: _legacy, ...rest } = raw;
+  return rest;
 }
 
 export function savePreferences(prefs: Preferences): void {
@@ -48,39 +153,52 @@ export function savePreferences(prefs: Preferences): void {
 }
 
 export function loadCollections(): Collection[] {
-  return loadSafe<Collection[]>(COLLECTIONS_KEY, []);
+  const parsed = loadSafe<unknown>(COLLECTIONS_KEY, []);
+  if (!Array.isArray(parsed)) return [];
+  const out: Collection[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const col = item as Partial<Collection>;
+    out.push({
+      id: String(col.id ?? ""),
+      name: String(col.name ?? ""),
+      repos: Array.isArray(col.repos) ? col.repos.filter((r): r is string => typeof r === "string") : [],
+      createdAt: String(col.createdAt ?? ""),
+      isAuto: Boolean(col.isAuto),
+      ...(typeof col.sourceTag === "string" ? { sourceTag: col.sourceTag } : {}),
+    });
+  }
+  return out;
 }
 
 export function saveCollections(cols: Collection[]): void {
+  void saveCollectionsAsync(cols);
+}
+
+export async function saveCollectionsAsync(cols: Collection[]): Promise<void> {
+  const meta = cols.map((col) => ({
+    id: col.id,
+    name: col.name,
+    repos: col.repos,
+    createdAt: col.createdAt,
+    isAuto: col.isAuto,
+    ...(col.sourceTag !== undefined ? { sourceTag: col.sourceTag } : {}),
+  }));
   saveDual(
     COLLECTIONS_KEY,
-    cols,
+    meta,
     cols.map((c) => ({ id: c.id, name: c.name, repos: c.repos })),
   );
+  const snapshots: Record<string, Record<string, ProjectCard>> = {};
+  for (const col of cols) snapshots[col.id] = col.snapshots ?? {};
+  await saveCollectionSnapshots(snapshots);
 }
 
 export function loadFollowing(): string[] {
   const parsed = loadSafe<unknown>(FOLLOWING_KEY, []);
-  if (Array.isArray(parsed)) return parsed.filter((o): o is string => typeof o === "string");
-  return [];
+  return Array.isArray(parsed) ? parsed.filter((o): o is string => typeof o === "string") : [];
 }
 
 export function saveFollowing(list: string[]): void {
   saveDual(FOLLOWING_KEY, list);
-}
-
-export function loadSeen(): Record<string, number> {
-  return loadSafe<Record<string, number>>(SEEN_KEY, {});
-}
-
-export function saveSeen(s: Record<string, number>): void {
-  saveDual(SEEN_KEY, s);
-}
-
-export function loadInteractions(): Record<string, InteractionRecord> {
-  return loadSafe<Record<string, InteractionRecord>>(INTERACTIONS_KEY, {});
-}
-
-export function saveInteractions(ints: Record<string, InteractionRecord>): void {
-  saveDual(INTERACTIONS_KEY, ints);
 }

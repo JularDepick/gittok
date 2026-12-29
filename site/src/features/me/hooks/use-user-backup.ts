@@ -2,15 +2,29 @@
 import { useCallback, useState, type ChangeEvent } from "react";
 import type { BackupPayload, Collection, Feedback } from "../../../data/model/user.ts";
 import {
-  ALL_STORAGE_KEYS,
   COLLECTIONS_KEY,
   FEEDBACK_KEY,
   FOLLOWING_KEY,
-  saveCollections,
-  saveFeedback,
+  INTERACTIONS_KEY,
+  LOCAL_STORAGE_KEYS,
+  PREFERENCES_KEY,
+  SEEN_KEY,
+  parseCollectionsRaw,
+  parseFeedbackRaw,
+  saveCollectionsAsync,
+  saveFeedbackAsync,
   saveFollowing,
 } from "../../../data/user/user-storage.ts";
-import { exportBackup, mergeCollectionsData, mergeFeedbackData } from "../model/backup.ts";
+import {
+  loadUserState,
+  normalizeInteractions,
+  normalizeSeen,
+  saveInteractionsAsync,
+  saveSeenAsync,
+} from "../../../data/user/user-state.ts";
+import { GITOK_STORE_DATA, idbPut } from "../../../shared/storage/idb.ts";
+import { loadAllSnapshots } from "../../../shared/storage/snapshots.ts";
+import { exportBackup, mergeCollectionsData, mergeFeedbackData, mergeUserState } from "../model/backup.ts";
 
 export interface UserBackupInput {
   feedback: Feedback;
@@ -18,10 +32,45 @@ export interface UserBackupInput {
   following: string[];
 }
 
+const LEGACY_FILE_KEY_ALIASES: Record<string, string[]> = {
+  [FEEDBACK_KEY]: ["gittok-feedback", "os-feed-feedback"],
+  [PREFERENCES_KEY]: ["gittok-preferences", "os-feed-preferences"],
+  [COLLECTIONS_KEY]: ["gittok-collections", "os-feed-collections"],
+  [SEEN_KEY]: ["gittok-seen", "os-feed-seen"],
+  [INTERACTIONS_KEY]: ["gittok-interactions", "os-feed-interactions"],
+  [FOLLOWING_KEY]: ["gittok-following", "os-feed-following"],
+};
+
+function readFileKey(keys: Record<string, string>, key: string): string | undefined {
+  const candidates = [key, ...(LEGACY_FILE_KEY_ALIASES[key] ?? [])];
+  for (const candidate of candidates) {
+    const raw = keys[candidate];
+    if (typeof raw === "string" && raw !== "") return raw;
+  }
+  return undefined;
+}
+
+function readFileJson(keys: Record<string, string>, key: string): unknown | undefined {
+  const raw = readFileKey(keys, key);
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function fileUserState(payload: BackupPayload, fileKeys: Record<string, string>): { seen?: unknown; interactions?: unknown } {
+  return {
+    seen: payload.userState?.seen ?? readFileJson(fileKeys, SEEN_KEY),
+    interactions: payload.userState?.interactions ?? readFileJson(fileKeys, INTERACTIONS_KEY),
+  };
+}
+
 export function useUserBackup({ feedback, collections, following }: UserBackupInput) {
   const [pendingImport, setPendingImport] = useState<BackupPayload | null>(null);
 
-  /** 选择备份文件 → 解析校验(app/type)→ 弹导入方式选择 */
+  /** 选择备份文件 -> 解析校验(app/type)-> 弹导入方式选择 */
   const handleImportFile = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; /* 允许重复选择同一文件 */
@@ -30,13 +79,13 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result ?? "")) as BackupPayload;
-        if (!parsed || typeof parsed !== "object" || parsed.app !== "gittok" || parsed.type !== "backup") {
-          alert("不是有效的 GitTok 备份文件（app/type 标识校验失败）");
+        if (!parsed || typeof parsed !== "object" || (parsed.app !== "gitok" && parsed.app !== "gittok") || parsed.type !== "backup") {
+          alert("不是有效的 Gitok 备份文件(app/type 标识校验失败)");
           return;
         }
         setPendingImport(parsed);
       } catch {
-        alert("备份文件解析失败：不是有效的 JSON");
+        alert("备份文件解析失败:不是有效的 JSON");
       }
     };
     reader.onerror = () => {
@@ -45,88 +94,149 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
     reader.readAsText(file);
   }, []);
 
-  /** 执行导入:merge=合并(只并集三个用户数据 key,行为数据忽略)|restore=完全恢复(先备份当前再覆盖) */
+  /** 执行导入:merge=合并用户数据与行为记录|restore=完全恢复(先备份当前再覆盖) */
   const applyImport = useCallback(
-    (mode: "merge" | "restore") => {
+    async (mode: "merge" | "restore") => {
       if (!pendingImport) return;
       const fileKeys = pendingImport.keys ?? {};
+      const fileSnapshots = pendingImport.snapshots ?? {};
+      const rawFeedback = readFileKey(fileKeys, FEEDBACK_KEY);
+      const rawCollections = readFileKey(fileKeys, COLLECTIONS_KEY);
+      const fileState = fileUserState(pendingImport, fileKeys);
+
       if (mode === "restore") {
-        /* ① 先把当前 6 个主 key 原文导出到 gittok-backup-<ts>(防误操作) */
-        const current: Record<string, string> = {};
-        for (const k of ALL_STORAGE_KEYS) {
+        /* 先把当前短键、IndexedDB 快照与用户状态备份到 IndexedDB(不占用 localStorage) */
+        const currentKeys: Record<string, string> = {};
+        for (const k of LOCAL_STORAGE_KEYS) {
           try {
             const raw = localStorage.getItem(k);
-            if (raw !== null) current[k] = raw;
+            if (raw !== null) currentKeys[k] = raw;
           } catch (e) {
-            console.warn(`[gittok-storage] 恢复前导出 ${k} 失败:`, e);
+            console.warn(`[gitok-storage] 恢复前导出 ${k} 失败:`, e);
           }
         }
+        const currentSnapshots = await loadAllSnapshots();
+        const currentUserState = await loadUserState();
         const ts = new Date().toISOString().replace(/[:.]/g, "-");
-        try {
-          localStorage.setItem(`gittok-backup-${ts}`, JSON.stringify(current));
-        } catch (e) {
-          console.warn("[gittok-storage] 导入前备份（gittok-backup）失败:", e);
-        }
-        /* ② 用文件内容覆盖(白名单主 key;文件缺的 key 不动) */
-        for (const k of ALL_STORAGE_KEYS) {
-          if (typeof fileKeys[k] === "string") {
+        await idbPut(GITOK_STORE_DATA, `gitok:backup:${ts}`, {
+          keys: currentKeys,
+          snapshots: currentSnapshots,
+          userState: currentUserState,
+        });
+
+        /* 用文件内容覆盖短键(白名单;文件缺的 key 不动) */
+        for (const k of LOCAL_STORAGE_KEYS) {
+          if (k === FEEDBACK_KEY || k === COLLECTIONS_KEY) continue;
+          const raw = readFileKey(fileKeys, k);
+          if (raw !== undefined) {
             try {
-              localStorage.setItem(k, fileKeys[k]);
+              localStorage.setItem(k, raw);
             } catch (e) {
-              console.warn(`[gittok-storage] 完全恢复写 ${k} 失败:`, e);
+              console.warn(`[gitok-storage] 完全恢复写 ${k} 失败:`, e);
             }
+          }
+        }
+
+        if (fileState.seen !== undefined) await saveSeenAsync(normalizeSeen(fileState.seen));
+        if (fileState.interactions !== undefined) {
+          await saveInteractionsAsync(normalizeInteractions(fileState.interactions));
+        }
+        if (rawFeedback) {
+          const parsed = parseFeedbackRaw(rawFeedback);
+          if (parsed) {
+            await saveFeedbackAsync({
+              likes: parsed.likes,
+              dislikes: parsed.dislikes,
+              likedSnapshots: fileSnapshots.liked ?? parsed.likedSnapshots,
+            });
+          }
+        }
+        if (rawCollections) {
+          const parsed = parseCollectionsRaw(rawCollections);
+          if (parsed) {
+            await saveCollectionsAsync(
+              parsed.map((col) => ({
+                ...col,
+                snapshots: fileSnapshots.collections?.[col.id] ?? col.snapshots ?? {},
+              })),
+            );
           }
         }
         window.location.reload();
         return;
       }
-      /* 合并导入:只并集 feedback/collections/following;preferences/seen/interactions 忽略(行为数据,合并无意义) */
+
+      /* 合并导入:feedback/collections/following/seen/interactions;preferences 忽略 */
       try {
-        const fileFb = JSON.parse(fileKeys[FEEDBACK_KEY] ?? "null") as Feedback | null;
-        if (
-          fileFb &&
-          typeof fileFb === "object" &&
-          Array.isArray(fileFb.likes) &&
-          Array.isArray(fileFb.dislikes)
-        ) {
-          saveFeedback(
-            mergeFeedbackData(
-              {
-                likes: feedback.likes,
-                dislikes: feedback.dislikes,
-                likedSnapshots: feedback.likedSnapshots ?? {},
-              },
-              { likes: fileFb.likes, dislikes: fileFb.dislikes, likedSnapshots: fileFb.likedSnapshots ?? {} },
-            ),
-          );
-        } else {
-          console.warn("[gittok-storage] 合并导入：feedback 文件数据无效，跳过");
+        if (rawFeedback) {
+          const parsed = parseFeedbackRaw(rawFeedback);
+          if (parsed) {
+            const fileFb: Feedback = {
+              likes: parsed.likes,
+              dislikes: parsed.dislikes,
+              likedSnapshots: fileSnapshots.liked ?? parsed.likedSnapshots,
+            };
+            await saveFeedbackAsync(
+              mergeFeedbackData(
+                {
+                  likes: feedback.likes,
+                  dislikes: feedback.dislikes,
+                  likedSnapshots: feedback.likedSnapshots ?? {},
+                },
+                fileFb,
+              ),
+            );
+          } else {
+            console.warn("[gitok-storage] 合并导入:feedback 文件数据无效,跳过");
+          }
         }
       } catch (e) {
-        console.warn("[gittok-storage] 合并导入 feedback 失败:", e);
+        console.warn("[gitok-storage] 合并导入 feedback 失败:", e);
       }
       try {
-        const fileCols = JSON.parse(fileKeys[COLLECTIONS_KEY] ?? "null") as Collection[] | null;
-        if (Array.isArray(fileCols)) {
-          saveCollections(mergeCollectionsData(collections, fileCols));
-        } else {
-          console.warn("[gittok-storage] 合并导入：collections 文件数据无效，跳过");
+        if (rawCollections) {
+          const parsed = parseCollectionsRaw(rawCollections);
+          if (parsed) {
+            const withSnapshots = parsed.map((col) => ({
+              ...col,
+              snapshots: fileSnapshots.collections?.[col.id] ?? col.snapshots ?? {},
+            }));
+            await saveCollectionsAsync(mergeCollectionsData(collections, withSnapshots));
+          } else {
+            console.warn("[gitok-storage] 合并导入:collections 文件数据无效,跳过");
+          }
         }
       } catch (e) {
-        console.warn("[gittok-storage] 合并导入 collections 失败:", e);
+        console.warn("[gitok-storage] 合并导入 collections 失败:", e);
       }
       try {
-        const fileFollowing = JSON.parse(fileKeys[FOLLOWING_KEY] ?? "null") as unknown;
-        if (Array.isArray(fileFollowing)) {
-          const merged = Array.from(
-            new Set([...following, ...fileFollowing.filter((o): o is string => typeof o === "string")]),
-          );
-          saveFollowing(merged);
-        } else {
-          console.warn("[gittok-storage] 合并导入：following 文件数据无效，跳过");
+        const rawFollowing = readFileKey(fileKeys, FOLLOWING_KEY);
+        if (rawFollowing) {
+          const fileFollowing = JSON.parse(rawFollowing) as unknown;
+          if (Array.isArray(fileFollowing)) {
+            const merged = Array.from(
+              new Set([...following, ...fileFollowing.filter((o): o is string => typeof o === "string")]),
+            );
+            saveFollowing(merged);
+          } else {
+            console.warn("[gitok-storage] 合并导入:following 文件数据无效,跳过");
+          }
         }
       } catch (e) {
-        console.warn("[gittok-storage] 合并导入 following 失败:", e);
+        console.warn("[gitok-storage] 合并导入 following 失败:", e);
+      }
+      try {
+        if (fileState.seen !== undefined || fileState.interactions !== undefined) {
+          const current = await loadUserState();
+          const merged = mergeUserState(current, {
+            seen: normalizeSeen(fileState.seen),
+            interactions: normalizeInteractions(fileState.interactions),
+          });
+          await saveSeenAsync(merged.seen);
+          await saveInteractionsAsync(merged.interactions);
+        }
+      } catch (e) {
+        console.warn("[gitok-storage] 合并导入用户状态失败:", e);
       }
       window.location.reload();
     },

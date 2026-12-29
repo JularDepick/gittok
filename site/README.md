@@ -1,4 +1,4 @@
-# gitok site
+# gittok site
 
 独立纯前端静态页面工程,使用 pnpm + Nuxt 构建。工程源码性内容统一放在 `src/`,辅助脚本放在 `scripts/`,构建产物输出到 `dist/`。
 
@@ -93,8 +93,8 @@ site/
 ## 术语规范
 
 - **provider**: 适配层接受的数据来源实例,包含数据来源标识、兼容格式与取数方法。
-- **provider 兼容格式**: 适配层支持的数据格式,类似 LLM API 的兼容格式概念。当前仅支持 `gitok` 格式。
-- **gitok 格式**: 项目卡片数据结构与字段约定。
+- **provider 兼容格式**: 适配层支持的数据格式,类似 LLM API 的兼容格式概念。当前仅支持 `gittok` 格式。
+- **gittok 格式**: 项目卡片数据结构与字段约定。
 - **数据来源登记表**: 开发期代码,列出可用的 provider,并为每个 provider 标注其 provider 兼容格式;当前登记同站静态数据 provider。
 - **适配层**: 位于前端展示与 provider 之间,按 provider 兼容格式选择适配器,把 provider 数据转换为前端展示模型。
 
@@ -105,7 +105,7 @@ site/
 - `src/data/providers/registry.ts`: 数据来源登记表,开发期维护的 provider 清单,每项标注兼容格式;当前登记同站静态数据一个 provider。
 - `src/data/model/project-data.ts`: 清单、项目索引、分类索引与分片元数据类型。
 - `src/data/adapters/types.ts`: `SiteAdapter` 适配接口。
-- `src/data/adapters/gitok.ts`: gitok 格式适配器,把 gitok 格式归一化为前端展示模型。
+- `src/data/adapters/gittok.ts`: gittok 格式适配器,把 gittok 格式归一化为前端展示模型。
 - `src/data/adapters/index.ts`: 从登记表解析 provider 并创建对应格式的适配器,提供 `getAdapter`、`setAdapter`、`selectProvider`。
 
 展示层只调用适配层接口,不直接访问具体数据源地址。
@@ -162,12 +162,12 @@ pnpm start
 
 ## 浏览器存储
 
-浏览器存储按数据体量分层,所有数据键统一使用 `gitok:` 前缀:
+浏览器存储按数据体量分层,所有数据键统一使用 `gittok:` 前缀:
 
 - `localStorage`: 简短配置与索引/指针数据,例如主题偏好、偏好设置、点赞/点踩 repo 列表、收藏夹元数据与 repo 列表、关注列表。
-- `IndexedDB`: 中大体量数据,数据库 `gitok-db`,对象仓库 `gitok:cache`(项目与详情文本缓存)、`gitok:data`(喜欢与收藏夹的卡片快照、恢复前备份)与 `gitok:user`(会增长的已读/曝光记录与交互记录)。
+- `IndexedDB`: 中大体量数据,数据库 `gittok-db`,对象仓库 `gittok:cache`(项目与详情文本缓存)、`gittok:data`(喜欢与收藏夹的卡片快照、恢复前备份)与 `gittok:user`(会增长的已读/曝光记录与交互记录)。
 
-旧版 `gittok-*` 与 `os-feed-*` 键会在启动时迁移到 `gitok:*`,旧反馈/收藏夹中的快照会迁移到 IndexedDB。`seen` 与 `interactions` 会在启动时从 localStorage 一次性迁移到 `gitok:user`,迁移成功后清理旧 localStorage 键;IndexedDB 不可用时保留 localStorage 降级。备份文件会导出这两类行为数据,导入时同时兼容新版的 `userState` 字段与旧版的 localStorage 键字符串。
+旧版 `gitok:*`、`gittok-*` 与 `os-feed-*` 键会在启动时迁移到 `gittok:*`,旧 `gitok-db` IndexedDB 数据会迁移到 `gittok-db` 并删除旧库,旧反馈/收藏夹中的快照会迁移到新的 IndexedDB 对象仓库。`seen` 与 `interactions` 会在启动时从 localStorage 一次性迁移到 `gittok:user`,迁移成功后清理旧 localStorage 键;IndexedDB 不可用时保留 localStorage 降级。备份文件会导出这两类行为数据,导入时同时兼容新版的 `userState` 字段、旧版 `gitok` 与旧版 localStorage 键字符串。
 
 ## 数据构建与 Pages 部署
 

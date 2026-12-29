@@ -1,10 +1,12 @@
 <div align="center">
 
-# gitok
+# gittok
 
-[![Version](https://img.shields.io/badge/Version-0.1.0-green)](https://github.com/JularDepick/gitok)
+[![Version](https://img.shields.io/badge/Version-0.1.0-green)](https://github.com/JularDepick/gittok)
 [![Copyright](https://img.shields.io/badge/Copyright-JularDepick-0066AA)](./COPYRIGHT)
 [![License](https://img.shields.io/badge/License-Apache--2.0-yellow)](./LICENSE)
+
+![](./repo-assets/images/repository-open-graph.png)
 
 [简体中文](./README.md) |
 **[English]**
@@ -13,7 +15,7 @@
 
 ---
 
-gitok is a GitHub open-source project discovery and collection site for Chinese-speaking developers and technology enthusiasts. It helps you find projects worth following by interest and manage your likes, collections, and follows in one place.
+gittok is a GitHub open-source project discovery and collection site for Chinese-speaking developers and technology enthusiasts. It helps you find projects worth following by interest and manage your likes, collections, and follows in one place.
 
 ## Features
 

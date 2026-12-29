@@ -85,11 +85,6 @@ export function buildAgeText(card: Card): string {
   return timeAgo(card.createdAt ?? card.ts);
 }
 
-/** 悬停提示:有建仓时间才显示准确日期 */
-export function buildAgeTitle(card: Card): string | undefined {
-  return card.createdAt ? `建仓于 ${card.createdAt.slice(0, 10)}` : undefined;
-}
-
 /* 清理旧数据中的 ①②③ 序号 */
 export function cleanReason(text: string): string {
   return text.replace(/[①②③④⑤⑥⑦⑧⑨⑩]/g, "");

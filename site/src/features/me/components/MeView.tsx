@@ -13,7 +13,6 @@ import {
   X,
 } from "../../../shared/ui/icons.tsx";
 import { GithubAvatar } from "../../../shared/ui/GithubAvatar.tsx";
-import { SITE_BUILD_INFO } from "../../../shared/build-info.ts";
 import { ProjectCardMemo, type OpenCardHandler } from "../../projects/components/ProjectCard.tsx";
 import { VirtualProjectList } from "../../projects/components/VirtualProjectList.tsx";
 import { buildColumnIndex, type CardShape } from "../../projects/model/card-layout.ts";
@@ -105,7 +104,6 @@ export function MeView({
                             className={`side-item${meView === key ? " active" : ""}`}
                             onClick={() => onSelectView(key)}
                             aria-label={label}
-                            title={label}
                           >
                             <span className="side-icon">
                               <Icon size={18} />
@@ -321,8 +319,8 @@ export function MeView({
                       )}
 
                       {meView === "settings" && (
-                        <>
-                          <div className="settings-panel">
+                        <div className="settings-panel">
+                          <section className="settings-section">
                             <div className="settings-header">
                               <h2 className="settings-title">主题色</h2>
                               <p className="settings-hint">
@@ -343,9 +341,9 @@ export function MeView({
                                 </button>
                               ))}
                             </div>
-                          </div>
+                          </section>
 
-                          <div className="settings-panel">
+                          <section className="settings-section">
                             <div className="settings-header">
                               <h2 className="settings-title">推荐偏好</h2>
                               <p className="settings-hint">
@@ -366,17 +364,16 @@ export function MeView({
                                 </button>
                               ))}
                             </div>
-                          </div>
+                          </section>
 
-                          {/* === 数据备份/恢复工具区 === */}
-                          <div className="storage-tools">
-                            <div className="storage-tools-header">
-                              <span className="storage-tools-title">数据备份</span>
+                          <section className="settings-section">
+                            <div className="settings-header">
+                              <h2 className="settings-title">数据备份</h2>
+                              <p className="settings-hint">
+                                收藏 / 点赞 /
+                                关注数据保存在本浏览器。换浏览器或清理缓存前先备份；「恢复数据」可把备份迁移到新设备。
+                              </p>
                             </div>
-                            <p className="storage-tools-hint">
-                              收藏 / 点赞 /
-                              关注数据保存在本浏览器。换浏览器或清理缓存前先备份；「恢复数据」可把备份迁移到新设备。
-                            </p>
                             <div className="storage-tools-buttons">
                               <button className="storage-tool-btn" onClick={backup.exportBackup}>
                                 备份数据
@@ -417,22 +414,11 @@ export function MeView({
                                 </div>
                               </div>
                             )}
-                          </div>
-                        </>
+                          </section>
+                        </div>
                       )}
                     </div>
                   </div>
-      <footer className="me-meta" aria-label="站点信息">
-        <span>更新时间：{SITE_BUILD_INFO.updatedAtText}</span>
-        <span className="me-meta-sep" aria-hidden="true">·</span>
-        <a href={SITE_BUILD_INFO.repositoryUrl} target="_blank" rel="noopener noreferrer">
-          仓库：{SITE_BUILD_INFO.repositoryLabel}
-        </a>
-        <span className="me-meta-sep" aria-hidden="true">·</span>
-        <a href={SITE_BUILD_INFO.dataSourceUrl} target="_blank" rel="noopener noreferrer">
-          数据来源：{SITE_BUILD_INFO.dataSourceLabel}
-        </a>
-      </footer>
     </>
   );
 }

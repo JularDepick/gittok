@@ -16,7 +16,6 @@ import {
   LANG_COLORS,
   SourceBadge,
   buildAgeText,
-  buildAgeTitle,
   cleanReason,
   formatStars,
 } from "../../projects/components/card-format.tsx";
@@ -321,7 +320,7 @@ export function CardDetail({
           </div>
           <div className="detail-subtitle">
             <SourceBadge src={card.source} />
-            <span title={buildAgeTitle(card)}>建仓 {buildAgeText(card)}</span>
+            <span>建仓 {buildAgeText(card)}</span>
           </div>
         </div>
       </div>
@@ -339,7 +338,7 @@ export function CardDetail({
       <DeepReadSlot text={card.detailCn} state={card.detailCn ? "ready" : detailState} />
 
       <div className="detail-meta">
-        <span className="meta-item stars" title={`${card.stars} stars`}>
+        <span className="meta-item stars">
           <Star size={14} />
           {formatStars(card.stars)} stars
         </span>
@@ -392,7 +391,6 @@ export function CardDetail({
           <button
             className="action-btn creator-btn"
             onClick={() => onOpenCreator(card.owner)}
-            title={`查看 ${card.owner} 的创作者页`}
           >
             <UserRound size={16} />
             查看创作者

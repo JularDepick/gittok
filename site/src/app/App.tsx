@@ -826,14 +826,6 @@ export default function App({
     [switchChannel],
   );
 
-  const stats = useMemo(
-    () => ({
-      total: cards.length,
-      sections: sections.length,
-    }),
-    [cards, sections],
-  );
-
   const toggleFolder = useCallback((colId: string) => {
     setExpandedCols((prev) => ({ ...prev, [colId]: !prev[colId] }));
   }, []);
@@ -946,12 +938,7 @@ export default function App({
           </main>
         </ErrorBoundary>
 
-        <AppFooter
-          total={stats.total}
-          sectionCount={stats.sections}
-          likeCount={feedback.likes.length}
-          dislikeCount={feedback.dislikes.length}
-        />
+        <AppFooter total={cards.length} />
       </div>
 
       <ChannelDrawer

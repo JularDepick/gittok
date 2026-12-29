@@ -24,7 +24,6 @@ export function ChannelNav({
             className={`side-item${activeKey === s.key ? " active" : ""}`}
             onClick={() => onPick(s.key)}
             aria-label={s.title}
-            title={s.title}
           >
             <span className="side-icon">
               <SectionIcon icon={s.icon} size={18} />
@@ -42,7 +41,6 @@ export function ChannelNav({
               className={`side-item${activeKey === s.key ? " active" : ""}`}
               onClick={() => onPick(s.key)}
               aria-label={s.title}
-              title={s.title}
             >
               <span className="side-icon">
                 <SectionIcon icon={s.icon} size={18} />

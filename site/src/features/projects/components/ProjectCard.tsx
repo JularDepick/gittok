@@ -9,7 +9,6 @@ import {
   LANG_COLORS,
   SourceBadge,
   buildAgeText,
-  buildAgeTitle,
   cleanReason,
   formatStars,
 } from "./card-format.tsx";
@@ -121,7 +120,7 @@ function ProjectCardComponent({
           </span>
           <div className="card-subtitle">
             <SourceBadge src={card.source} />
-            <span title={buildAgeTitle(card)}>{buildAgeText(card)}</span>
+            <span>{buildAgeText(card)}</span>
             {badges.map((b) => {
               const BI = BADGE_ICONS[b];
               return (
@@ -142,7 +141,7 @@ function ProjectCardComponent({
       {reason && <p className="reason-clamped">{reason}</p>}
 
       <div className="card-meta">
-        <span className="meta-item stars" title={`${card.stars} stars`}>
+        <span className="meta-item stars">
           <Star size={14} />
           {formatStars(card.stars)}
         </span>

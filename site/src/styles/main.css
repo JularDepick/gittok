@@ -534,21 +534,11 @@ button {
   flex-shrink: 0;
 }
 
-/* 图标+文字垂直居中（svg inline 默认 baseline 会偏上，inline-flex 修复） */
-.logo-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.logo-text {
-  font-size: 1.35rem;
-  font-weight: 700;
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  white-space: nowrap;
+.logo-image {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 .tabs {
@@ -634,31 +624,6 @@ button {
   margin: 0 auto;
   min-height: calc(100vh - var(--header-h));
   min-height: calc(100dvh - var(--header-h)); /* G-06：同上，dvh 覆盖 vh 回退 */
-}
-
-/* 我的页底部信息:更新时间、仓库与数据来源链接。 */
-.me-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  max-width: calc(var(--max-width) + 216px);
-  margin: 0 auto;
-  padding: 0 24px 28px;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  line-height: 1.6;
-}
-.me-meta a {
-  color: var(--text-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.me-meta a:hover {
-  color: var(--text);
-}
-.me-meta-sep {
-  opacity: 0.5;
 }
 
 /* 左侧边栏：目的地导航（YouTube/B站桌面端模式，非过滤器）。
@@ -2338,12 +2303,28 @@ button {
 
 /* --- 底部 --- */
 .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
   text-align: center;
   padding: 20px;
   font-size: 0.78rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
   background: var(--glass-bg);
+}
+.footer a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer a:hover {
+  color: var(--text);
+}
+.footer-sep {
+  opacity: 0.5;
 }
 
 /* --- 响应式 --- */
@@ -2359,12 +2340,6 @@ button {
   }
   .tabs {
     flex: 1;
-  }
-  .logo {
-    font-size: 1.1rem;
-  }
-  .logo-text {
-    font-size: 1.1rem;
   }
   .tab {
     padding: 6px 14px;
@@ -2507,12 +2482,9 @@ button {
   .bottom-item.active {
     color: var(--accent-text);
   }
-  /* 底栏遮挡兜底：内容区底部留白 + footer 隐藏 */
-  .main {
-    padding-bottom: 70px;
-  }
+  /* 页脚为固定底栏预留安全空间 */
   .footer {
-    display: none;
+    padding: 16px 12px calc(70px + env(safe-area-inset-bottom));
   }
   /* T5: 顶栏 tabs 移入底栏（header-inner 保持 flex 现状，☰ 顺延） */
   .tabs {
@@ -2972,29 +2944,7 @@ button {
   }
 }
 
-/* --- 数据备份/恢复工具区（P0b） --- */
-.storage-tools {
-  margin-top: 0;
-  padding: 20px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-card);
-}
-.storage-tools-header {
-  margin-bottom: 8px;
-}
-.storage-tools-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text);
-}
-.storage-tools-hint {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin-bottom: 14px;
-  line-height: 1.6;
-}
+/* --- 数据备份/恢复操作 --- */
 .storage-tools-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -3578,6 +3528,14 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
+}
+.settings-section {
+  min-width: 0;
+}
+.settings-section + .settings-section {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
 }
 .settings-header {
   margin-bottom: 16px;

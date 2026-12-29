@@ -150,7 +150,7 @@ pnpm start
 
 ## 构建期信息
 
-“我的”页底部显示数据更新时间、仓库链接与数据来源链接。更新时间由 `site/scripts/build-info.mjs` 在构建时从 `data/meta/build.json` 的 `generatedAt` 注入,格式为 `yyyy-MM-dd HH:mm:ss (UTC)`;数据元信息缺失时使用构建时间。
+页面底部显示数据更新时间、仓库链接、数据来源链接与项目数量。更新时间由 `site/scripts/build-info.mjs` 在构建时从 `data/meta/build.json` 的 `generatedAt` 注入,格式为 `yyyy-MM-dd HH:mm:ss (UTC)`;数据元信息缺失时使用构建时间。
 
 ## 相对路径
 

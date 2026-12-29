@@ -1,5 +1,5 @@
 /* 顶部栏:品牌、主导航 tab 与移动端频道抽屉开关。 */
-import { GitTokLogo, Menu } from "../../shared/ui/icons.tsx";
+import { Menu } from "../../shared/ui/icons.tsx";
 import { APP_TABS } from "../navigation.ts";
 import type { Tab } from "../types.ts";
 
@@ -14,7 +14,7 @@ export function AppHeader({ tab, onTabChange, onOpenDrawer }: AppHeaderProps) {
       <header className="header">
         <div className="header-inner">
           <h1 className="logo">
-            <GitTokLogo />
+            <img src="./favicon.svg" alt="Gitok" className="logo-image" width={28} height={28} />
           </h1>
           <nav className="tabs">
             {APP_TABS.map(({ key, label, icon: Icon }) => (

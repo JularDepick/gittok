@@ -14,7 +14,8 @@ export function AppHeader({ tab, onTabChange, onOpenDrawer }: AppHeaderProps) {
       <header className="header">
         <div className="header-inner">
           <h1 className="logo">
-            <img src="./favicon.svg" alt="Gitok" className="logo-image" width={28} height={28} />
+            <img src="./favicon.svg" alt="" aria-hidden="true" className="logo-image" width={28} height={28} />
+            <span className="logo-text">Gittok</span>
           </h1>
           <nav className="tabs">
             {APP_TABS.map(({ key, label, icon: Icon }) => (

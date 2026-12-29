@@ -1,6 +1,6 @@
 /**
- * gitok 格式适配器:gitok 格式是本站默认的 provider 兼容格式,也是当前唯一支持的格式。
- * 将 gitok 格式数据归一化为前端展示模型,保留上游全部字段并补齐基础字段缺省值。
+ * gittok 格式适配器:gittok 格式是本站默认的 provider 兼容格式,也是当前唯一支持的格式。
+ * 将 gittok 格式数据归一化为前端展示模型,保留上游全部字段并补齐基础字段缺省值。
  */
 
 import type { ProjectCard } from "../model/project.ts";
@@ -12,7 +12,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** 单卡归一化:保留 gitok 格式全部字段,补齐基础字段缺省值。 */
+/** 单卡归一化:保留 gittok 格式全部字段,补齐基础字段缺省值。 */
 export function normalizeProjectCard(raw: unknown): ProjectCard | null {
   if (!isRecord(raw)) return null;
   const repo = typeof raw.repo === "string" ? raw.repo : "";
@@ -93,7 +93,7 @@ function normalizeDetailShard(text: string): string | null {
   }
 }
 
-export function createGitokAdapter(provider: Provider): SiteAdapter {
+export function createGittokAdapter(provider: Provider): SiteAdapter {
   return {
     async getProjects() {
       return normalizeProjects(await provider.getProjects());

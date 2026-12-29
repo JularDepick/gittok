@@ -1,5 +1,5 @@
 /* =========================================================================
-   GitTok — 全局样式 v5
+   Gittok — 全局样式 v5
    衬线字体 · 两列网格 · 详情弹窗 · 分区导航
    ========================================================================= */
 
@@ -540,6 +540,15 @@ button {
   width: 28px;
   height: 28px;
   flex-shrink: 0;
+}
+.logo-text {
+  font-size: 1.35rem;
+  font-weight: 700;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
 }
 
 .tabs {
@@ -2342,6 +2351,9 @@ button {
   .tabs {
     flex: 1;
   }
+  .logo-text {
+    font-size: 1.1rem;
+  }
   .tab {
     padding: 6px 14px;
     font-size: 0.82rem;
@@ -3009,7 +3021,7 @@ button {
   gap: 10px;
 }
 
-/* --- Agent 接入页（第四 tab：让 Agent 直接使用 GitTok） --- */
+/* --- Agent 接入页（第四 tab：让 Agent 直接使用 Gittok） --- */
 
 .agent-page {
   /* 2026-09-23 口径订正：原注释写「与 .creator-page / .detail-card 同为 1200px，全站内容区宽度一致」

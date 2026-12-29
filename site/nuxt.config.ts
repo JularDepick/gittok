@@ -42,11 +42,11 @@ export default defineNuxtConfig({
     cdnURL: "./",
     buildAssetsDir: "assets/",
     head: {
-      title: "Gitok — 浏览 GitHub 好项目",
+      title: "Gittok — 浏览 GitHub 好项目",
       htmlAttrs: { lang: "zh-CN" },
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1.0, viewport-fit=cover" },
-        { name: "description", content: "Gitok — 用中文浏览 GitHub 好项目 · 推荐 · 分类 · 搜索" },
+        { name: "description", content: "Gittok — 用中文浏览 GitHub 好项目 · 推荐 · 分类 · 搜索" },
       ],
       link: [{ rel: "icon", type: "image/svg+xml", href: "./favicon.svg" }],
     },

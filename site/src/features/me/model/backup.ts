@@ -48,14 +48,14 @@ export async function exportBackup(): Promise<void> {
       const raw = localStorage.getItem(k);
       keys[k] = raw ?? "";
     } catch (e) {
-      console.warn(`[gitok-storage] 导出读取 ${k} 失败:`, e);
+    console.warn(`[gittok-storage] 导出读取 ${k} 失败:`, e);
       keys[k] = "";
     }
   }
   const snapshots = await loadAllSnapshots();
   const userState = await loadUserState();
   const payload: BackupPayload = {
-    app: "gitok",
+    app: "gittok",
     type: "backup",
     version: 2,
     exportedAt: new Date().toISOString(),
@@ -74,7 +74,7 @@ export async function exportBackup(): Promise<void> {
     now.getDate(),
   ).padStart(2, "0")}`;
   a.href = url;
-  a.download = `gitok-backup-${dateStr}.json`;
+  a.download = `gittok-backup-${dateStr}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

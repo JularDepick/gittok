@@ -1,11 +1,11 @@
 /**
  * 项目与详情文本的同日缓存(IndexedDB)。
- * 数据键统一加 gitok: 前缀,缓存属于中大体量数据。
+ * 数据键统一加 gittok: 前缀,缓存属于中大体量数据。
  */
 
-import { GITOK_STORE_CACHE, idbGet, idbPut } from "../storage/idb.ts";
+import { GITTOK_STORE_CACHE, idbGet, idbPut } from "../storage/idb.ts";
 
-const CACHE_KEY_PREFIX = "gitok:";
+const CACHE_KEY_PREFIX = "gittok:";
 const DB_READ_TIMEOUT_MS = 1200;
 
 function cacheKey(key: string): string {
@@ -19,7 +19,7 @@ function todayStamp(): string {
 /** 当日缓存的原始文本;无缓存/非当日/IDB 不可用 -> null。 */
 export async function loadCachedText(key: string): Promise<string | null> {
   const row = await idbGet<{ date?: string; text?: string }>(
-    GITOK_STORE_CACHE,
+    GITTOK_STORE_CACHE,
     cacheKey(key),
     DB_READ_TIMEOUT_MS,
   );
@@ -28,5 +28,5 @@ export async function loadCachedText(key: string): Promise<string | null> {
 
 /** 存当日缓存;失败静默(缓存缺失只影响下次刷新速度,不影响功能)。 */
 export async function saveCachedText(key: string, text: string): Promise<void> {
-  await idbPut(GITOK_STORE_CACHE, cacheKey(key), { date: todayStamp(), text });
+  await idbPut(GITTOK_STORE_CACHE, cacheKey(key), { date: todayStamp(), text });
 }

@@ -3,7 +3,7 @@
  */
 
 import type { ProjectCard } from "../../data/model/project.ts";
-import { GITOK_STORE_DATA, idbGet, idbPut } from "./idb.ts";
+import { GITTOK_STORE_DATA, idbGet, idbPut } from "./idb.ts";
 
 export type SnapshotMap = Record<string, ProjectCard>;
 export type CollectionSnapshotMap = Record<string, SnapshotMap>;
@@ -12,26 +12,26 @@ export interface SnapshotMaps {
   collections: CollectionSnapshotMap;
 }
 
-const LIKED_SNAPSHOTS_KEY = "gitok:snapshots:liked";
-const COLLECTION_SNAPSHOTS_KEY = "gitok:snapshots:collections";
+const LIKED_SNAPSHOTS_KEY = "gittok:snapshots:liked";
+const COLLECTION_SNAPSHOTS_KEY = "gittok:snapshots:collections";
 let likedWrite: Promise<boolean> = Promise.resolve(true);
 let collectionWrite: Promise<boolean> = Promise.resolve(true);
 
 export async function loadLikedSnapshots(): Promise<SnapshotMap> {
-  return (await idbGet<SnapshotMap>(GITOK_STORE_DATA, LIKED_SNAPSHOTS_KEY)) ?? {};
+  return (await idbGet<SnapshotMap>(GITTOK_STORE_DATA, LIKED_SNAPSHOTS_KEY)) ?? {};
 }
 
 export async function saveLikedSnapshots(snapshots: SnapshotMap): Promise<boolean> {
-  likedWrite = likedWrite.then(() => idbPut(GITOK_STORE_DATA, LIKED_SNAPSHOTS_KEY, snapshots));
+  likedWrite = likedWrite.then(() => idbPut(GITTOK_STORE_DATA, LIKED_SNAPSHOTS_KEY, snapshots));
   return await likedWrite;
 }
 
 export async function loadCollectionSnapshots(): Promise<CollectionSnapshotMap> {
-  return (await idbGet<CollectionSnapshotMap>(GITOK_STORE_DATA, COLLECTION_SNAPSHOTS_KEY)) ?? {};
+  return (await idbGet<CollectionSnapshotMap>(GITTOK_STORE_DATA, COLLECTION_SNAPSHOTS_KEY)) ?? {};
 }
 
 export async function saveCollectionSnapshots(snapshots: CollectionSnapshotMap): Promise<boolean> {
-  collectionWrite = collectionWrite.then(() => idbPut(GITOK_STORE_DATA, COLLECTION_SNAPSHOTS_KEY, snapshots));
+  collectionWrite = collectionWrite.then(() => idbPut(GITTOK_STORE_DATA, COLLECTION_SNAPSHOTS_KEY, snapshots));
   return await collectionWrite;
 }
 

@@ -78,7 +78,7 @@ export function createSiteDataProvider(base: string = SITE_DATA_BASE): Provider 
 
   return {
     id: SITE_DATA_PROVIDER_ID,
-    format: "gitok",
+    format: "gittok",
     getProjects,
     getFeaturedProjects,
     getProjectIndex,

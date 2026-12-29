@@ -5,12 +5,12 @@
 
 import { bakKey, loadSafe, saveDual } from "../../shared/storage/safe-storage.ts";
 import { STORAGE_KEYS } from "../../shared/storage/keys.ts";
-import { GITOK_STORE_USER, idbGet, idbPut, idbPutMany, openGitokDb } from "../../shared/storage/idb.ts";
+import { GITTOK_STORE_USER, idbGet, idbPut, idbPutMany, openGittokDb } from "../../shared/storage/idb.ts";
 import type { InteractionRecord, UserState } from "../model/user.ts";
 
 export const USER_SEEN_KEY = STORAGE_KEYS.seen;
 export const USER_INTERACTIONS_KEY = STORAGE_KEYS.interactions;
-const USER_STATE_MIGRATION_KEY = "gitok:user-state-migrated";
+const USER_STATE_MIGRATION_KEY = "gittok:user-state-migrated";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -95,14 +95,14 @@ function readLocalState(): UserState {
 }
 
 async function persistSeen(snapshot: Record<string, number>): Promise<boolean> {
-  const ok = await idbPut(GITOK_STORE_USER, USER_SEEN_KEY, snapshot);
+  const ok = await idbPut(GITTOK_STORE_USER, USER_SEEN_KEY, snapshot);
   if (ok) clearLocalKey(USER_SEEN_KEY);
   else saveDual(USER_SEEN_KEY, snapshot);
   return ok;
 }
 
 async function persistInteractions(snapshot: Record<string, InteractionRecord>): Promise<boolean> {
-  const ok = await idbPut(GITOK_STORE_USER, USER_INTERACTIONS_KEY, snapshot);
+  const ok = await idbPut(GITTOK_STORE_USER, USER_INTERACTIONS_KEY, snapshot);
   if (ok) clearLocalKey(USER_INTERACTIONS_KEY);
   else saveDual(USER_INTERACTIONS_KEY, snapshot);
   return ok;
@@ -126,12 +126,12 @@ function enqueueInteractions(snapshot: Record<string, InteractionRecord>): Promi
 /** 读取用户状态:优先 IndexedDB,并完成旧 localStorage 数据的一次性迁移。 */
 export async function loadUserState(): Promise<UserState> {
   if (typeof indexedDB === "undefined") return readLocalState();
-  const db = await openGitokDb();
+  const db = await openGittokDb();
   if (!db) return readLocalState();
   const [seenRaw, interactionsRaw, migrated] = await Promise.all([
-    idbGet<unknown>(GITOK_STORE_USER, USER_SEEN_KEY),
-    idbGet<unknown>(GITOK_STORE_USER, USER_INTERACTIONS_KEY),
-    idbGet<boolean>(GITOK_STORE_USER, USER_STATE_MIGRATION_KEY),
+    idbGet<unknown>(GITTOK_STORE_USER, USER_SEEN_KEY),
+    idbGet<unknown>(GITTOK_STORE_USER, USER_INTERACTIONS_KEY),
+    idbGet<boolean>(GITTOK_STORE_USER, USER_STATE_MIGRATION_KEY),
   ]);
   const idbSeen = normalizeSeen(seenRaw);
   const idbInteractions = normalizeInteractions(interactionsRaw);
@@ -146,7 +146,7 @@ export async function loadUserState(): Promise<UserState> {
     const nextInteractions = migrated
       ? (localInteractions.present ? normalizeInteractions(localInteractions.value) : idbInteractions)
       : mergeInteractions(idbInteractions, normalizeInteractions(localInteractions.value));
-    const ok = await idbPutMany(GITOK_STORE_USER, [
+    const ok = await idbPutMany(GITTOK_STORE_USER, [
       [USER_SEEN_KEY, nextSeen],
       [USER_INTERACTIONS_KEY, nextInteractions],
       [USER_STATE_MIGRATION_KEY, true],
@@ -156,7 +156,7 @@ export async function loadUserState(): Promise<UserState> {
   }
 
   if (!migrated) {
-    await idbPutMany(GITOK_STORE_USER, [
+    await idbPutMany(GITTOK_STORE_USER, [
       [USER_SEEN_KEY, idbSeen],
       [USER_INTERACTIONS_KEY, idbInteractions],
       [USER_STATE_MIGRATION_KEY, true],

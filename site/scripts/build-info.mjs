@@ -4,7 +4,7 @@ import path from "node:path";
 import { ROOT_DIR } from "../../scripts/lib/paths.mjs";
 
 const dataMetaPath = path.join(ROOT_DIR, "data", "meta", "build.json");
-const REPOSITORY_URL = "https://github.com/JularDepick/gitok";
+const REPOSITORY_URL = "https://github.com/JularDepick/gittok";
 const DATA_SOURCE_URL = "https://github.com/Chestnuts-Sisyphus/gittok";
 
 function pad(value) {
@@ -31,7 +31,7 @@ export function createBuildInfo() {
     updatedAt,
     updatedAtText: formatUtcTime(updatedAt) ?? formatUtcTime(new Date()),
     repositoryUrl: REPOSITORY_URL,
-    repositoryLabel: "JularDepick/gitok",
+    repositoryLabel: "JularDepick/gittok",
     dataSourceUrl: DATA_SOURCE_URL,
     dataSourceLabel: "Chestnuts-Sisyphus/gittok",
   };

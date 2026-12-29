@@ -1,9 +1,9 @@
 /**
  * provider:适配层接受的数据来源实例。
- * provider 兼容格式:适配层支持的数据格式;当前仅支持 gitok 格式(本站默认格式)。
+ * provider 兼容格式:适配层支持的数据格式;当前仅支持 gittok 格式(本站默认格式)。
  */
 
-export type ProviderFormat = "gitok";
+export type ProviderFormat = "gittok";
 
 export interface Provider {
   /** 数据来源标识,与数据来源登记表中的 id 对应。 */

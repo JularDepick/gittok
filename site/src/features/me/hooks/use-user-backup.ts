@@ -22,7 +22,7 @@ import {
   saveInteractionsAsync,
   saveSeenAsync,
 } from "../../../data/user/user-state.ts";
-import { GITOK_STORE_DATA, idbPut } from "../../../shared/storage/idb.ts";
+import { GITTOK_STORE_DATA, idbPut } from "../../../shared/storage/idb.ts";
 import { loadAllSnapshots } from "../../../shared/storage/snapshots.ts";
 import { exportBackup, mergeCollectionsData, mergeFeedbackData, mergeUserState } from "../model/backup.ts";
 
@@ -33,12 +33,12 @@ export interface UserBackupInput {
 }
 
 const LEGACY_FILE_KEY_ALIASES: Record<string, string[]> = {
-  [FEEDBACK_KEY]: ["gittok-feedback", "os-feed-feedback"],
-  [PREFERENCES_KEY]: ["gittok-preferences", "os-feed-preferences"],
-  [COLLECTIONS_KEY]: ["gittok-collections", "os-feed-collections"],
-  [SEEN_KEY]: ["gittok-seen", "os-feed-seen"],
-  [INTERACTIONS_KEY]: ["gittok-interactions", "os-feed-interactions"],
-  [FOLLOWING_KEY]: ["gittok-following", "os-feed-following"],
+  [FEEDBACK_KEY]: ["gitok:feedback", "gittok-feedback", "os-feed-feedback"],
+  [PREFERENCES_KEY]: ["gitok:preferences", "gittok-preferences", "os-feed-preferences"],
+  [COLLECTIONS_KEY]: ["gitok:collections", "gittok-collections", "os-feed-collections"],
+  [SEEN_KEY]: ["gitok:seen", "gittok-seen", "os-feed-seen"],
+  [INTERACTIONS_KEY]: ["gitok:interactions", "gittok-interactions", "os-feed-interactions"],
+  [FOLLOWING_KEY]: ["gitok:following", "gittok-following", "os-feed-following"],
 };
 
 function readFileKey(keys: Record<string, string>, key: string): string | undefined {
@@ -80,7 +80,7 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
       try {
         const parsed = JSON.parse(String(reader.result ?? "")) as BackupPayload;
         if (!parsed || typeof parsed !== "object" || (parsed.app !== "gitok" && parsed.app !== "gittok") || parsed.type !== "backup") {
-          alert("不是有效的 Gitok 备份文件(app/type 标识校验失败)");
+          alert("不是有效的 Gittok 备份文件(app/type 标识校验失败)");
           return;
         }
         setPendingImport(parsed);
@@ -112,13 +112,13 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
             const raw = localStorage.getItem(k);
             if (raw !== null) currentKeys[k] = raw;
           } catch (e) {
-            console.warn(`[gitok-storage] 恢复前导出 ${k} 失败:`, e);
+            console.warn(`[gittok-storage] 恢复前导出 ${k} 失败:`, e);
           }
         }
         const currentSnapshots = await loadAllSnapshots();
         const currentUserState = await loadUserState();
         const ts = new Date().toISOString().replace(/[:.]/g, "-");
-        await idbPut(GITOK_STORE_DATA, `gitok:backup:${ts}`, {
+        await idbPut(GITTOK_STORE_DATA, `gittok:backup:${ts}`, {
           keys: currentKeys,
           snapshots: currentSnapshots,
           userState: currentUserState,
@@ -132,7 +132,7 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
             try {
               localStorage.setItem(k, raw);
             } catch (e) {
-              console.warn(`[gitok-storage] 完全恢复写 ${k} 失败:`, e);
+              console.warn(`[gittok-storage] 完全恢复写 ${k} 失败:`, e);
             }
           }
         }
@@ -187,11 +187,11 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
               ),
             );
           } else {
-            console.warn("[gitok-storage] 合并导入:feedback 文件数据无效,跳过");
+            console.warn("[gittok-storage] 合并导入:feedback 文件数据无效,跳过");
           }
         }
       } catch (e) {
-        console.warn("[gitok-storage] 合并导入 feedback 失败:", e);
+        console.warn("[gittok-storage] 合并导入 feedback 失败:", e);
       }
       try {
         if (rawCollections) {
@@ -203,11 +203,11 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
             }));
             await saveCollectionsAsync(mergeCollectionsData(collections, withSnapshots));
           } else {
-            console.warn("[gitok-storage] 合并导入:collections 文件数据无效,跳过");
+            console.warn("[gittok-storage] 合并导入:collections 文件数据无效,跳过");
           }
         }
       } catch (e) {
-        console.warn("[gitok-storage] 合并导入 collections 失败:", e);
+        console.warn("[gittok-storage] 合并导入 collections 失败:", e);
       }
       try {
         const rawFollowing = readFileKey(fileKeys, FOLLOWING_KEY);
@@ -219,11 +219,11 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
             );
             saveFollowing(merged);
           } else {
-            console.warn("[gitok-storage] 合并导入:following 文件数据无效,跳过");
+            console.warn("[gittok-storage] 合并导入:following 文件数据无效,跳过");
           }
         }
       } catch (e) {
-        console.warn("[gitok-storage] 合并导入 following 失败:", e);
+        console.warn("[gittok-storage] 合并导入 following 失败:", e);
       }
       try {
         if (fileState.seen !== undefined || fileState.interactions !== undefined) {
@@ -236,7 +236,7 @@ export function useUserBackup({ feedback, collections, following }: UserBackupIn
           await saveInteractionsAsync(merged.interactions);
         }
       } catch (e) {
-        console.warn("[gitok-storage] 合并导入用户状态失败:", e);
+        console.warn("[gittok-storage] 合并导入用户状态失败:", e);
       }
       window.location.reload();
     },

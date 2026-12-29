@@ -2,7 +2,7 @@
  * 用户数据持久化:
  * - localStorage: 简短配置与索引/指针数据(点赞/点踩 repo 列表、收藏夹元数据、关注列表、偏好)
  * - IndexedDB: 卡片快照与会增长的 seen/interactions 行为数据
- * 所有数据键统一使用 gitok: 前缀。
+ * 所有数据键统一使用 gittok: 前缀。
  */
 
 import { loadSafe, saveDual } from "../../shared/storage/safe-storage.ts";
@@ -69,7 +69,7 @@ export function parseCollectionsRaw(raw: string): Collection[] | null {
   }
 }
 
-/** 旧键迁移:gittok-* / os-feed-* -> gitok:*,快照转入 IndexedDB。 */
+/** 旧键迁移:gitok:* / gittok-* / os-feed-* -> gittok:*,快照转入 IndexedDB。 */
 export async function migrateLegacyStorage(): Promise<void> {
   for (const [oldKey, newKey] of Object.entries(LEGACY_KEY_MAP)) {
     try {
@@ -83,7 +83,7 @@ export async function migrateLegacyStorage(): Promise<void> {
           if (Object.keys(parsed.likedSnapshots).length > 0) {
             const ok = await saveLikedSnapshots(parsed.likedSnapshots);
             if (!ok) {
-              console.warn(`[gitok-storage] 迁移 ${oldKey} 的快照失败,保留旧键`);
+              console.warn(`[gittok-storage] 迁移 ${oldKey} 的快照失败,保留旧键`);
               continue;
             }
           }
@@ -100,7 +100,7 @@ export async function migrateLegacyStorage(): Promise<void> {
           if (Object.keys(snapshots).length > 0) {
             const ok = await saveCollectionSnapshots(snapshots);
             if (!ok) {
-              console.warn(`[gitok-storage] 迁移 ${oldKey} 的快照失败,保留旧键`);
+              console.warn(`[gittok-storage] 迁移 ${oldKey} 的快照失败,保留旧键`);
               continue;
             }
           }
@@ -111,7 +111,7 @@ export async function migrateLegacyStorage(): Promise<void> {
       }
       localStorage.removeItem(oldKey);
     } catch (e) {
-      console.warn(`[gitok-storage] 迁移 ${oldKey} -> ${newKey} 失败:`, e);
+      console.warn(`[gittok-storage] 迁移 ${oldKey} -> ${newKey} 失败:`, e);
     }
   }
 }

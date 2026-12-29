@@ -9,7 +9,7 @@ export const PROVIDER_REGISTRY: readonly ProviderEntry[] = [
   {
     id: SITE_DATA_PROVIDER_ID,
     name: "同站静态数据",
-    format: "gitok",
+    format: "gittok",
     create: () => createSiteDataProvider(),
   },
 ];

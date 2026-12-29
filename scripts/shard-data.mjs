@@ -205,7 +205,7 @@ async function main() {
 
   const manifest = {
     schemaVersion: 1,
-    format: "gitok",
+    format: "gittok",
     generatedAt,
     source: sourceUrl,
     counts: {

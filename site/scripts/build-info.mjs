@@ -1,10 +1,9 @@
 /* 构建期站点信息:数据更新时间、仓库与数据来源链接。 */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT_DIR } from "../../scripts/lib/paths.mjs";
 
-const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const dataMetaPath = path.resolve(siteRoot, "..", "data", "meta", "build.json");
+const dataMetaPath = path.join(ROOT_DIR, "data", "meta", "build.json");
 const REPOSITORY_URL = "https://github.com/JularDepick/gitok";
 const DATA_SOURCE_URL = "https://github.com/Chestnuts-Sisyphus/gittok";
 

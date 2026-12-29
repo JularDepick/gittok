@@ -54,6 +54,8 @@ export default defineNuxtConfig({
   nitro: {
     static: true,
     output: { dir: "dist" },
+    /* 站点使用 hash 路由,不生成 SPA 回退页。 */
+    prerender: { ignore: ["/200.html", "/404.html"] },
     rollupConfig: { onwarn: onNitroWarning },
   },
   vite: {

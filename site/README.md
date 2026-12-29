@@ -1,8 +1,8 @@
 # gitok site
 
-独立纯前端静态页面工程,使用 pnpm + Nuxt.js 构建。工程源码性内容统一放在 `src/`,辅助脚本放在 `scripts/`,构建产物输出到 `dist/`。
+独立纯前端静态页面工程,使用 pnpm + Nuxt 构建。工程源码性内容统一放在 `src/`,辅助脚本放在 `scripts/`,构建产物输出到 `dist/`。
 
-站点只保留面向用户的核心功能:发现栏与分类栏、首页信息流、搜索、我的、创作者页、详情弹层。不包含面向 Agent 的接入页面与相关入口文件,也不包含商品展示预览图与自托管字体。
+站点只保留面向用户的核心功能:发现栏与分类栏、首页项目列表、搜索、我的、创作者页、详情弹层。不包含面向 Agent 的接入页面与相关入口文件,也不包含商品展示预览图与自托管字体。
 
 ## 目录结构
 
@@ -12,19 +12,22 @@ site/
 ├── nuxt.config.ts           # Nuxt 配置(静态生成、相对路径、srcDir)
 ├── tsconfig.json            # TypeScript 配置(含 Nuxt 生成类型)
 ├── scripts/                 # 工程辅助脚本
+│   ├── build-info.mjs       # 构建期注入更新时间与来源链接
 │   ├── clean-dist.mjs       # 构建前清空 dist/
-│   └── finalize-dist.mjs    # 将 Nitro 的 dist/public 提升到 dist/ 根
+│   ├── finalize-dist.mjs    # 将 Nitro 的 dist/public 提升到 dist/ 根
+│   └── start-dist.mjs       # 本地静态服务,可托管 dist/ 或 pages/
 ├── src/
 │   ├── app.vue              # Nuxt 根组件(提供 #root 挂载点)
 │   ├── app/                 # React 应用装配层
 │   │   ├── main.tsx         # mountApp 入口
 │   │   ├── App.tsx          # 应用根组件(状态编排与视图组合)
+│   │   ├── navigation.ts    # 应用级导航登记表
 │   │   ├── types.ts         # 应用级导航类型
 │   │   └── components/      # 应用壳(顶栏、页脚、底部导航、频道抽屉)
 │   ├── features/            # 业务功能模块(按用户可见功能内聚)
-│   │   ├── feed/            # 发现栏与分类栏、首页信息流
-│   │   │   ├── components/  # FeedView、FeedVirtualList、FeedCard、ChannelNav 等
-│   │   │   ├── hooks/       # use-feed-grid、use-responsive-cols
+│   │   ├── projects/        # 发现栏与分类栏、首页项目列表
+│   │   │   ├── components/  # ProjectListView、VirtualProjectList、ProjectCard、ChannelNav 等
+│   │   │   ├── hooks/       # use-project-grid、use-responsive-cols
 │   │   │   └── model/       # 频道轴、频道策略、推荐、相似度、过滤、排序、分区、布局
 │   │   ├── detail/          # 详情弹层
 │   │   │   ├── components/  # DetailOverlay、CardDetail、DeepReadSlot
@@ -40,15 +43,17 @@ site/
 │   │   └── creator/         # 创作者页
 │   │       └── components/  # CreatorView、CreatorPage
 │   ├── data/                # 数据访问层
-│   │   ├── model/           # 展示模型(feed.ts、user.ts)
-│   │   ├── providers/       # provider 实例与数据来源登记表(registry.ts)
+│   │   ├── model/           # 展示模型(project.ts、project-data.ts、user.ts)
+│   │   ├── providers/       # provider 实例与数据来源登记表(registry.ts、site-data.ts)
 │   │   ├── adapters/        # 适配层(按 provider 兼容格式创建适配器)
-│   │   ├── feed/            # 列表与详情载荷读取、分片与整表 Worker
-│   │   └── user/            # 用户数据 localStorage 读写
+│   │   ├── details/         # 详情分片读取与解析
+│   │   └── user/            # 用户数据 localStorage 与 IndexedDB 状态迁移
 │   ├── shared/              # 通用能力(与业务无关)
+│   │   ├── build-info.ts    # 构建期注入的更新时间与来源链接
 │   │   ├── cache/           # IndexedDB 文本缓存
 │   │   ├── motion/          # FLIP 动画
-│   │   ├── storage/         # localStorage 安全封装
+│   │   ├── storage/         # localStorage 安全封装与 IndexedDB 封装
+│   │   ├── theme/           # 主题偏好与跟随系统
 │   │   └── ui/              # ErrorBoundary、图标门面、GitHub 头像
 │   ├── plugins/
 │   │   └── react.client.ts  # 客户端挂载迁移来的 React 应用
@@ -61,7 +66,7 @@ site/
 
 |:---:|:---|
 | React 组件 | PascalCase `.tsx`,文件名与导出组件同名 |
-| Hook | `useXxx` 的 kebab-case `.ts`,如 `use-feed-grid.ts` |
+| Hook | `useXxx` 的 kebab-case `.ts`,如 `use-project-grid.ts` |
 | 其余 TypeScript 模块 | kebab-case `.ts` |
 | 目录 | 小写 kebab-case,按分层或领域命名 |
 | 模块入口 | `app/main.tsx`、`app/App.tsx`、`data/adapters/index.ts` |
@@ -89,15 +94,16 @@ site/
 
 - **provider**: 适配层接受的数据来源实例,包含数据来源标识、兼容格式与取数方法。
 - **provider 兼容格式**: 适配层支持的数据格式,类似 LLM API 的兼容格式概念。当前仅支持 `gitok` 格式。
-- **gitok 格式**: 上游站点的数据格式,也是本站默认的 provider 兼容格式。
-- **数据来源登记表**: 开发期代码,列出可用的 provider,并为每个 provider 标注其 provider 兼容格式。
+- **gitok 格式**: 项目卡片数据结构与字段约定。
+- **数据来源登记表**: 开发期代码,列出可用的 provider,并为每个 provider 标注其 provider 兼容格式;当前登记同站静态数据 provider。
 - **适配层**: 位于前端展示与 provider 之间,按 provider 兼容格式选择适配器,把 provider 数据转换为前端展示模型。
 
 ## 数据源适配层
 
 - `src/data/providers/types.ts`: `Provider`、`ProviderFormat`、`ProviderEntry` 类型定义。
-- `src/data/providers/upstream-pages.ts`: 上游 Pages 站点 provider,按 gitok 格式提供原始数据,默认地址 `https://chestnuts-sisyphus.github.io/gittok`。
-- `src/data/providers/registry.ts`: 数据来源登记表,开发期维护的 provider 清单,每项标注兼容格式;当前登记上游 Pages 站点一个 provider。
+- `src/data/providers/site-data.ts`: 同站静态数据 provider,按相对路径 `./data/` 读取清单、项目索引、分类索引、项目分片、分类分片与详情分片。
+- `src/data/providers/registry.ts`: 数据来源登记表,开发期维护的 provider 清单,每项标注兼容格式;当前登记同站静态数据一个 provider。
+- `src/data/model/project-data.ts`: 清单、项目索引、分类索引与分片元数据类型。
 - `src/data/adapters/types.ts`: `SiteAdapter` 适配接口。
 - `src/data/adapters/gitok.ts`: gitok 格式适配器,把 gitok 格式归一化为前端展示模型。
 - `src/data/adapters/index.ts`: 从登记表解析 provider 并创建对应格式的适配器,提供 `getAdapter`、`setAdapter`、`selectProvider`。
@@ -123,6 +129,29 @@ pnpm build
 
 `pnpm build` 依次执行清空 `dist/`、`nuxt generate`、整理产物到 `dist/` 根目录。产物入口为 `dist/index.html`。
 
+## 启动
+
+```bash
+pnpm start
+```
+
+`pnpm start` 仅启动本地 Node 静态服务托管已构建的 `dist/`(不触发构建;默认 `http://localhost:3000`,可用 `PORT` 环境变量覆盖端口)。
+
+站点运行期需要同目录的 `data/`。预览完整部署包时,先在仓库根目录完成数据构建与 Pages 组装,再运行 `node site/scripts/start-dist.mjs pages`。
+
+## 数据加载
+
+- 运行期只通过相对路径 `./data/` 读取同站数据,不请求上游站点。
+- 首屏读取 `data/projects/featured.json` 与 `data/indexes/projects.json`;项目列表按虚拟窗口渲染,窗口外仅预加载约 800px。
+- 滚动接近当前列表末尾时,按 `data/indexes/projects.json` 顺序加载 `data/projects/pages/` 下的项目分片。
+- 分类频道通过 `data/indexes/categories.json` 与 `data/categories/<key>/pages/` 加载对应分类分片。
+- 搜索与其他频道在需要时按需加载全部项目分片;详情通过 `data/details/<owner>/<name>.json` 单卡分片读取。
+- 完整部署包由仓库根目录脚本将 `site/dist/` 与 `data/` 组装进 `pages/`;`site/` 构建产物本身不包含数据。
+
+## 构建期信息
+
+“我的”页底部显示数据更新时间、仓库链接与数据来源链接。更新时间由 `site/scripts/build-info.mjs` 在构建时从 `data/meta/build.json` 的 `generatedAt` 注入,格式为 `yyyy-MM-dd HH:mm:ss (UTC)`;数据元信息缺失时使用构建时间。
+
 ## 相对路径
 
 `app.baseURL`、`app.cdnURL` 与 `vite.base` 均为 `./`;构建产物中的脚本与样式引用都是相对路径,可部署到任意站点的子路径下。
@@ -131,6 +160,37 @@ pnpm build
 
 站点提供亮色(白色系)与暗色两套主题。“我的 -> 设置”可调整主题色:跟随系统(默认)、亮色、暗色;跟随系统按 `prefers-color-scheme` 解析为亮色或暗色,并在系统外观变化时自动切换。主题偏好保存在本地 `localStorage`。
 
-## 本地数据
+## 浏览器存储
 
-“我的”页面的喜欢、收藏、关注等个人数据沿用上游的本地存储实现;首页列表与详情分片使用 IndexedDB 做同日缓存。
+浏览器存储按数据体量分层,所有数据键统一使用 `gitok:` 前缀:
+
+- `localStorage`: 简短配置与索引/指针数据,例如主题偏好、偏好设置、点赞/点踩 repo 列表、收藏夹元数据与 repo 列表、关注列表。
+- `IndexedDB`: 中大体量数据,数据库 `gitok-db`,对象仓库 `gitok:cache`(项目与详情文本缓存)、`gitok:data`(喜欢与收藏夹的卡片快照、恢复前备份)与 `gitok:user`(会增长的已读/曝光记录与交互记录)。
+
+旧版 `gittok-*` 与 `os-feed-*` 键会在启动时迁移到 `gitok:*`,旧反馈/收藏夹中的快照会迁移到 IndexedDB。`seen` 与 `interactions` 会在启动时从 localStorage 一次性迁移到 `gitok:user`,迁移成功后清理旧 localStorage 键;IndexedDB 不可用时保留 localStorage 降级。备份文件会导出这两类行为数据,导入时同时兼容新版的 `userState` 字段与旧版的 localStorage 键字符串。
+
+## 数据构建与 Pages 部署
+
+每日 UTC 00:00 由 `.github/workflows/deploy-pages.yml` 执行一次构建与发布,不配置推送触发;也可以在 Actions 页面手动运行该工作流。
+
+- `upstream-data/`: 从上游站点下载的原始 JSON。
+- `data/`: 分片脚本生成的站点数据,包含项目分片、分类分片、详情分片、索引、元数据与统计。
+- `site/`: 站点源码;`site/dist/` 为站点构建产物。
+- `pages/`: 最终部署包,由 `site/dist/` 内容与 `data/` 合并生成。
+
+本地执行完整构建:
+
+```bash
+pnpm --dir site install --frozen-lockfile
+node scripts/fetch-upstream.mjs --out upstream-data
+node scripts/shard-data.mjs --input upstream-data --output data
+pnpm --dir site build
+node scripts/assemble-pages.mjs --site-dist site/dist --data data --out pages
+node scripts/verify-pages.mjs pages
+```
+
+Pages 部署包以 `pages/` 为根目录,站点运行期通过相对路径 `./data/` 读取同站数据。
+
+工作流使用严格 shell,任一步命令失败即停止,后续步骤与部署 job 不会执行;上传前还会校验 `pages/` 的入口、数据清单与关键索引文件。
+
+组装完成后可在仓库根目录运行 `node site/scripts/start-dist.mjs pages` 预览完整部署包。

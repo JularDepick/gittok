@@ -11,11 +11,7 @@ site/
 ├── package.json             # 工程配置与脚本
 ├── nuxt.config.ts           # Nuxt 配置(静态生成、相对路径、srcDir)
 ├── tsconfig.json            # TypeScript 配置(含 Nuxt 生成类型)
-├── scripts/                 # 工程辅助脚本
-│   ├── build-info.mjs       # 构建期注入更新时间与来源链接
-│   ├── clean-dist.mjs       # 构建前清空 dist/
-│   ├── finalize-dist.mjs    # 将 Nitro 的 dist/public 提升到 dist/ 根
-│   └── start-dist.mjs       # 本地静态服务,可托管 dist/ 或 pages/
+├── scripts/                 # 工程辅助脚本(详见 scripts/README.md)
 ├── src/
 │   ├── app.vue              # Nuxt 根组件(提供 #root 挂载点)
 │   ├── app/                 # React 应用装配层
@@ -135,9 +131,11 @@ pnpm build
 pnpm start
 ```
 
-`pnpm start` 仅启动本地 Node 静态服务托管已构建的 `dist/`(不触发构建;默认监听 `0.0.0.0:3000`,可用 `PORT` 与 `HOST` 环境变量覆盖,本地访问 `http://127.0.0.1:3000`)。
+`pnpm start` 仅启动本地 Node 静态服务托管已构建的 `dist/`(不触发构建;默认监听 `0.0.0.0:61229`,可用 `PORT` 与 `HOST` 环境变量覆盖,本地访问 `http://127.0.0.1:61229`)。
 
-站点运行期需要同目录的 `data/`。`start-dist.mjs` 通过标准标志 `--path <目录>` 或 `--path=<目录>` 指定 `index.html` 所在目录;相对路径以当前工作目录为基址(例如在 `site/` 下传 `--path ../dist`,在仓库根传 `--path release/pages`)。预览完整部署包时,先在仓库根目录运行 `pnpm build`,再运行根目录 `pnpm start`(等效于 `node site/scripts/start-dist.mjs --path release/pages`)。
+脚本参数与启动输出说明见 [site/scripts/README.md](./scripts/README.md)。
+
+站点运行期需要同目录的 `data/`。本地静态服务通过标准标志 `--path <目录>` 或 `--path=<目录>` 指定 `index.html` 所在目录;相对路径以当前工作目录为基址(例如在 `site/` 下传 `--path ../dist`,在仓库根传 `--path release/pages`)。预览完整部署包时,先在仓库根目录运行 `pnpm build`,再运行根目录 `pnpm start`。
 
 ## 数据加载
 
@@ -150,13 +148,15 @@ pnpm start
 
 ## 构建期信息
 
-页面底部显示数据更新时间、仓库链接、数据来源链接与项目数量。更新时间由 `site/scripts/build-info.mjs` 在构建时从 `data/meta/build.json` 的 `generatedAt` 注入,格式为 `yyyy-MM-dd HH:mm:ss (UTC)`;数据元信息缺失时使用构建时间。
+页面底部显示更新时间、仓库地址、数据来源与项目数量。更新时间在构建时从 `data/meta/build.json` 的 `generatedAt` 注入,格式为 `yyyy-MM-dd HH:mm:ss (UTC)`;数据元信息缺失时使用构建时间。
+
+「每日」栏目标题后的日期来自今日基址日期 `dataDateText`,由数据处理流程从上游数据日期标注计算并写入 `data/manifest.json` 与 `data/meta/build.json`,格式为 `yyyy-MM-dd(UTC)`,site 壳在运行时动态读取并展示为 `每日 yyyy-MM-dd`;站点构建时间与数据处理时间相互独立。
 
 ## 搜索引擎优化
 
 `site/nuxt.config.ts` 配置中文标题、描述、关键词、抓取指令、主题色、规范链接与 Open Graph/Twitter 社交卡片,规范链接和社交卡片地址按 GitHub Pages 站点 `https://julardepick.github.io/gittok/` 设置。
 
-`site/src/public/robots.txt` 与 `site/src/public/sitemap.xml` 会随站点构建输出到产物根目录;构建整理脚本 `site/scripts/finalize-dist.mjs` 向入口 `index.html` 的挂载点注入 `noscript` 语义介绍,供不执行脚本的爬虫读取正文摘要,浏览器正常渲染时不会重复展示。
+`src/public/robots.txt` 与 `src/public/sitemap.xml` 会随站点构建输出到产物根目录;构建整理流程向入口 `index.html` 的挂载点注入 `noscript` 语义介绍,供不执行脚本的爬虫读取正文摘要,浏览器正常渲染时不会重复展示。
 
 校验脚本同时检查 `robots.txt` 与 `sitemap.xml`。
 
@@ -193,10 +193,12 @@ pnpm build
 pnpm start
 ```
 
-根目录 `pnpm build` 会清理 `build/` 后依次执行依赖安装、上游数据下载、分片生成、site 构建、Pages 组装与校验,最终复制到 `release/pages/`;阶段日志保存在 `build/logs/`,传入 `--debug` 时同步输出到控制台。根目录 `scripts/lib/` 提供共享的命令行参数、日志、格式化、文件检查、路径与子进程工具。
+根目录 `pnpm build` 要求已预先安装 `site/` 依赖(CI 在调用构建步骤前执行 `pnpm --dir site install --frozen-lockfile`),本地首次运行前也需先执行该安装命令;构建编排会清理 `build/` 后依次执行上游数据下载、分片生成、site 构建、Pages 组装与校验,最终复制到 `release/pages/`。阶段日志保存在 `build/logs/`,传入 `--debug` 时同步输出到控制台;完整脚本参数与职责见仓库根目录的 [scripts/README.md](../scripts/README.md)。
+
+开发者本地调试可在根构建传入 `--cache-first` 沿用本地已下载的上游数据;CI 工作流不得使用该标志,参数细节见 [build-release-pages.md](../scripts/build-release-pages.md)。
 
 Pages 部署包以自身目录为根目录,站点运行期通过相对路径 `./data/` 读取同站数据。
 
 工作流使用严格 shell,任一步命令失败即停止,后续步骤与部署 job 不会执行;上传前还会校验 `pages/` 的入口、数据清单与关键索引文件。
 
-组装完成后可在仓库根目录运行 `pnpm start` 预览 `release/pages/`,也可直接指定目录运行 `node site/scripts/start-dist.mjs --path ./release/pages`。
+组装完成后可在仓库根目录运行 `pnpm start` 预览 `release/pages/`。

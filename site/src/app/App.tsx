@@ -27,6 +27,7 @@ import { loadCachedText, saveCachedText } from "../shared/cache/idb-text-cache.t
 import { ErrorBoundary } from "../shared/ui/ErrorBoundary.tsx";
 import { useTheme } from "../shared/theme/use-theme.ts";
 import type { SnapshotMaps } from "../shared/storage/snapshots.ts";
+import type { DataDateInfo } from "../shared/data-date.ts";
 import { CreatorView } from "../features/creator/components/CreatorView.tsx";
 import { DetailOverlay } from "../features/detail/components/DetailOverlay.tsx";
 import { useDetailOpen } from "../features/detail/hooks/use-detail-open.ts";
@@ -53,9 +54,11 @@ import "../styles/main.css";
 export default function App({
   initialSnapshots,
   initialUserState,
+  dataDateInfo,
 }: {
   initialSnapshots?: SnapshotMaps;
   initialUserState?: UserState;
+  dataDateInfo: DataDateInfo;
 }) {
 
   const [tab, setTabState] = useState<Tab>("home");
@@ -671,7 +674,7 @@ export default function App({
     return applyFilter(withContent, seen, interactions, collections);
   }, [cards, tab, seen, interactions, collections]);
 
-  const sections = useMemo(
+  const sectionsBase = useMemo(
     () =>
       buildChannelSections({
         visibleCards,
@@ -688,6 +691,15 @@ export default function App({
       }),
     [visibleCards, preferences, seen, interactions, followingSet, frozenOrder, featuredProjects, cards, collections],
   );
+
+  const sections = useMemo(() => {
+    const dataDate = dataDateInfo.dataDateText.replace(/\(UTC\)$/, "");
+    return sectionsBase.map((section) => {
+      if (section.key !== "daily") return section;
+      const title = dataDate ? `每日 ${dataDate}` : section.title;
+      return { ...section, title, desc: title };
+    });
+  }, [sectionsBase, dataDateInfo.dataDateText]);
 
   // 当前频道内容（单频道独立渲染；点踩消失的卡不再渲染）
   const activeSection = useMemo(() => {

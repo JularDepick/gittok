@@ -1,6 +1,5 @@
 /* 卡片展示格式化:徽章映射、来源徽章、数字/时间/文案清洗与语言色。 */
 import type { ProjectCard as Card } from "../../../data/model/project.ts";
-import { SITE_BUILD_INFO } from "../../../shared/build-info.ts";
 import {
   BookOpen,
   Bookmark,
@@ -27,7 +26,7 @@ export const BADGE_ICONS: Record<string, LucideIcon> = {
 /** 徽章文字(badge key → 中文标签) */
 export const BADGE_LABELS: Record<string, string> = {
   hot: "热门",
-  daily: SITE_BUILD_INFO.updatedAtDateText,
+  daily: "每日",
   rising: "新星",
   ai: "AI",
   fun: "创意",

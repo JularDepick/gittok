@@ -34,6 +34,7 @@ async function main() {
   const manifest = JSON.parse(await readFile(path.join(root, "data", "manifest.json"), "utf8"));
   const counts = manifest?.counts;
   if (!counts || counts.projects <= 0 || counts.pages <= 0 || counts.details <= 0) throw new Error("Pages 包数据清单计数无效");
+  if (typeof manifest.dataDateText !== "string" || !/^\d{4}-\d{2}-\d{2}\(UTC\)$/.test(manifest.dataDateText)) throw new Error("Pages 包缺少有效的 dataDateText");
   logger.info(`校验通过: ${counts.projects} 个项目, ${counts.pages} 个分页, ${counts.details} 个详情 -> ${root}`);
   logger.debug(`清单计数: featured=${counts.featured}, categories=${counts.categories}, categoryPages=${counts.categoryPages}`);
 }

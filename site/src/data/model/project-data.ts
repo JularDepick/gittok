@@ -32,6 +32,7 @@ export interface ProjectManifest {
   schemaVersion: number;
   format: string;
   generatedAt: string;
+  dataDateText: string;
   source: string;
   counts: {
     projects: number;

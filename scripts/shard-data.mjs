@@ -21,6 +21,41 @@ function sha256(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
+function pad(value) {
+  return String(value).padStart(2, "0");
+}
+
+function formatUtcDate(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}(UTC)`;
+}
+
+function epochOf(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const ts = new Date(value).getTime();
+  return Number.isNaN(ts) ? null : ts;
+}
+
+function explicitDateOf(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatUtcDate(`${value}T00:00:00Z`);
+  return formatUtcDate(value);
+}
+
+function resolveDataDateText(projects, topMeta, generatedAt) {
+  for (const key of ["date", "generatedAt", "snapshotDate"]) {
+    const fromMeta = explicitDateOf(topMeta?.[key]);
+    if (fromMeta) return fromMeta;
+  }
+  let maxTs = null;
+  for (const project of projects) {
+    const ts = epochOf(project.ts ?? project.pushedAt);
+    if (ts !== null && (maxTs === null || ts > maxTs)) maxTs = ts;
+  }
+  return maxTs === null ? formatUtcDate(generatedAt) : formatUtcDate(maxTs);
+}
+
 function toPosix(value) {
   return value.split(path.sep).join("/");
 }
@@ -141,6 +176,7 @@ async function main() {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   const generatedAt = new Date().toISOString();
+  const dataDateText = resolveDataDateText(canonical, raw["feed.json"], generatedAt);
 
   const featuredFile = "projects/featured.json";
   const featuredBytes = await writeJson(path.join(outDir, featuredFile), { count: featured.length, projects: featured });
@@ -207,6 +243,7 @@ async function main() {
     schemaVersion: 1,
     format: "gittok",
     generatedAt,
+    dataDateText,
     source: sourceUrl,
     counts: {
       projects: canonical.length,
@@ -232,6 +269,7 @@ async function main() {
   const meta = {
     schemaVersion: 1,
     generatedAt,
+    dataDateText,
     source: { url: sourceUrl, files: sourceFiles },
     pipeline: { script: "scripts/shard-data.mjs", version: PIPELINE_VERSION, pageSize, pageMaxBytes },
     ci: {
@@ -246,6 +284,7 @@ async function main() {
   const projectBytes = canonical.reduce((sum, project) => sum + Buffer.byteLength(JSON.stringify(project), "utf8"), 0);
   const stats = {
     generatedAt,
+    dataDateText,
     totals: {
       projects: canonical.length,
       featured: featured.length,

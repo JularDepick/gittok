@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ProjectCard as Card } from "../../../data/model/project.ts";
 import type { Collection } from "../../../data/model/user.ts";
-import { SITE_BUILD_INFO } from "../../../shared/build-info.ts";
 import {
   ExternalLink,
   Star,
@@ -345,7 +344,7 @@ export function CardDetail({
         </span>
         {card.starGrowth > 0 && (
           <span className="meta-item growth">
-            <TrendingUp size={14} />+{card.starGrowth} {SITE_BUILD_INFO.updatedAtDateText} 增长
+            <TrendingUp size={14} />+{card.starGrowth} 今日增长
           </span>
         )}
         {card.language && (

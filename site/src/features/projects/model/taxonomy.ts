@@ -24,14 +24,14 @@
 // 四区（枚举不变：AI / 资源 / 工具 / 创意）
 // ---------------------------------------------------------------------------
 
-export const ZONES = ["AI", "资源", "工具", "创意"] as const;
-export type Zone = (typeof ZONES)[number];
+export const CATEGORY_LABELS = ["AI", "资源", "工具", "创意"] as const;
+export type CategoryLabel = (typeof CATEGORY_LABELS)[number];
 
 /** 兜底区：三问全否的去处。只有它是「否」出口，其余三区都是「是」出口。 */
-export const FALLBACK_ZONE: Zone = "工具";
+export const FALLBACK_CATEGORY_LABEL: CategoryLabel = "工具";
 
-/** 存量 category → zone（旧词表→四区；derived 兜底档与前端兼容层共用一份映射）。 */
-export const CATEGORY_TO_ZONE: Record<string, Zone> = {
+/** 存量 category → categoryLabel（旧词表→四区；derived 兜底档与前端兼容层共用一份映射）。 */
+export const CATEGORY_TO_LABEL: Record<string, CategoryLabel> = {
   ai: "AI",
   learning: "资源",
   tool: "工具",
@@ -42,13 +42,13 @@ export const CATEGORY_TO_ZONE: Record<string, Zone> = {
 // 二分判定树（结构化：正交性测试脚本按这个结构断言体系性质）
 // ---------------------------------------------------------------------------
 
-export interface ZoneBranch {
+export interface CategoryLabelBranch {
   /** 问句（进 prompt；必须是能用「是/否」回答的二分支） */
   ask: string;
   /** 「是」的判据（必要性 + 充分性，含边界反例） */
   yesif: string;
   /** 答「是」落到的区 */
-  yes: Zone;
+  yes: CategoryLabel;
   /** 答「是」时的边界反例（本以为像，实际不算 → 往下走） */
   notYes?: string[];
 }
@@ -62,7 +62,7 @@ export interface ZoneBranch {
  * 分区问的是「人拿它干什么」——一张卡如果既是 AI 生成工具又面向个人创作者，
  * 读者找它时的心智是「拿它画画」，所以创作/娱乐优先于技术题材。
  */
-export const ZONE_BRANCHES: ZoneBranch[] = [
+export const CATEGORY_LABEL_BRANCHES: CategoryLabelBranch[] = [
   {
     ask: "问 1｜它是「作品」吗？——人拿它是为了玩 / 看 / 听 / 自己动手创作（终局价值是体验或表达）",
     yesif:
@@ -99,12 +99,12 @@ export const ZONE_BRANCHES: ZoneBranch[] = [
 ];
 
 /** 工具区 = 三问全否的定义（写进 prompt 的排他自查段）。 */
-export const TOOL_ZONE_DEF =
+export const TOOL_CATEGORY_LABEL_DEF =
   "工具｜上面三问全部答「否」的兜底区：为了干活而存在的效率 / 开发 / 数据 / 运维 / 办公 / 自托管软件" +
   "（编辑器、脚手架、数据库、监控、CI、容器、代理面板、文件传输、格式转换……）。";
 
 /** 排他纪律（prompt 里给模型自查用；也是「工具区里的卡不属于其他三区」的构造性保证） */
-export const ZONE_EXCLUSION_RULES = [
+export const CATEGORY_LABEL_EXCLUSION_RULES = [
   "工具区的每一张卡，都必须能被上面三问全部否决——只要它满足了任意一问，就不许放工具区。",
   "skill 类（给 AI 编程助手用的技能包 / 能力包）= 拿掉 AI 助手就毫无价值 → 问 3 答「是」→ AI。绝不允许进资源区。",
   "「关于 AI 的教程 / 清单 / 论文」= 读物 → 问 2 → 资源（题材带 AI 不等于它自己是智能本体）。",
@@ -124,37 +124,37 @@ export const ZONE_EXCLUSION_RULES = [
  * 生产判定链文本（进 prompt）。**唯一定义源**：prompts.ts 与回填脚本都必须 import 这个，
  * 禁止再在别处复制一份链文本（v2.2 踩过：prompts.ts 与回填脚本各写一份，措辞已漂移）。
  */
-export const ZONE_RULES_V3: string = [
-  `从 [${ZONES.join(", ")}] 中选 1 个。按下面三问**依次**问，第一个答「是」的就是结果，三问全否 = 工具。`,
-  ...ZONE_BRANCHES.map(
+export const CATEGORY_LABEL_RULES_V3: string = [
+  `从 [${CATEGORY_LABELS.join(", ")}] 中选 1 个。按下面三问**依次**问，第一个答「是」的就是结果，三问全否 = 工具。`,
+  ...CATEGORY_LABEL_BRANCHES.map(
     (b) =>
       `${b.ask} → 答「是」= ${b.yes}。判据：${b.yesif}。不算「是」的情况：${(b.notYes ?? []).join("；")}。`,
   ),
-  TOOL_ZONE_DEF,
+  TOOL_CATEGORY_LABEL_DEF,
   "排他纪律：",
-  ...ZONE_EXCLUSION_RULES.map((r) => `- ${r}`),
+  ...CATEGORY_LABEL_EXCLUSION_RULES.map((r) => `- ${r}`),
 ].join("\n");
 
 /** 判例集：边界最易错的六类（体系文档与锚点集共用；也是「边界清晰」的可读证据）。 */
-export const ZONE_CASES: { case: string; zone: Zone; why: string }[] = [
-  { case: "给 AI 编程助手用的技能包（skill）", zone: "AI", why: "拿掉 AI 助手什么都不剩 → 问 3 答是" },
+export const CATEGORY_LABEL_CASES: { case: string; categoryLabel: CategoryLabel; why: string }[] = [
+  { case: "给 AI 编程助手用的技能包（skill）", categoryLabel: "AI", why: "拿掉 AI 助手什么都不剩 → 问 3 答是" },
   {
     case: "解读 AI 的教程 / 论文清单 / 提示词大全",
-    zone: "资源",
+    categoryLabel: "资源",
     why: "读物，不运行就拿全部价值 → 问 2 答是",
   },
-  { case: "AI 绘画工作台（ComfyUI 一类）", zone: "创意", why: "人拿它创作，终局价值是作品 → 问 1 答是" },
+  { case: "AI 绘画工作台（ComfyUI 一类）", categoryLabel: "创意", why: "人拿它创作，终局价值是作品 → 问 1 答是" },
   {
     case: "AI Agent 框架 / 推理引擎 / 向量检索骨架",
-    zone: "AI",
+    categoryLabel: "AI",
     why: "智能本体，拿掉模型什么都不剩 → 问 3 答是",
   },
   {
     case: "游戏引擎 / 游戏开发框架",
-    zone: "工具",
+    categoryLabel: "工具",
     why: "给开发者干活用，不是给人玩的作品（问 1 答否）；不跑模型（问 3 否）",
   },
-  { case: "带 AI 摘要的自托管笔记", zone: "工具", why: "AI 只是加的一个功能，拿掉照常跑 → 三问全否" },
+  { case: "带 AI 摘要的自托管笔记", categoryLabel: "工具", why: "AI 只是加的一个功能，拿掉照常跑 → 三问全否" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -260,7 +260,7 @@ export const FUN_DIMS_FIELD = "fun_dims";
  *
  * 为什么这个数要在这里当常量、不许再散落：
  *  1. 它同时约束三件互不相干的事——**提示词**（写作要求）、**闸**（`checks.cardChecks` G1）、
- *     **版式**（`web/src/feed-layout.ts`：35 字 × 16.66px + 69 = 653px 是最小卡宽，列数由它反推）。
+ *     **版式**（`web/src/card-layout.ts`：35 字 × 16.66px + 69 = 653px 是最小卡宽，列数由它反推）。
  *     三处各写一遍字面量时，实测漂移过：生成端的兜底函数按 `effLen` 收到 35，而闸按
  *     `String.length` 判 35 —— 于是**同一句摘要在生成端"合规"、在闸那里"超字"**，
  *     全库 418 张这样漏出去（2026-09-24 实测，其中 400 张正是那个兜底函数的产物）。
@@ -268,7 +268,7 @@ export const FUN_DIMS_FIELD = "fun_dims";
  *     不用 `effLen`：`effLen` 是「视觉宽度折算」（ASCII 记 0.5），它是版式的输入，
  *     不是契约的口径；两者混用就是上面那次漂移的根因。
  *  3. 上限 35 的来历不是拍的：提示词里本来就是这么写的（「20-35 个汉字（硬性要求）」），
- *     且它是「一行放得下」的**内容侧**保证——版式侧由 `FEED_SUMMARY_MAX` 双写消费（见 lock 单测）。
+ *     且它是「一行放得下」的**内容侧**保证——版式侧由 `SUMMARY_MAX` 双写消费（见 lock 单测）。
  */
 export const SUMMARY_MIN = 20;
 export const SUMMARY_MAX = 35;
@@ -295,9 +295,9 @@ export const REASON_MAX = 150;
  * （栗子对省略号/半句反复提过意见）。长度契约管不到它——139 字的半句话长度完全合规。
  *
  * 三处同侧同值（〇块第 8 条「提示词写了 ≠ 闸检了」）：
- *   · **提示词**（`src/feed/prompts.ts` 的 reason_cn 段：硬性要求写成「以句末标点收尾」）；
- *   · **生成闸**（`src/feed/checks.ts` 的 `cardChecks`：不合格**不写回** ⇒ 防新的）；
- *   · **库不变量**（`src/feed/card-invariants.ts`：**先 warn**——存量 573 张要等重跑清完才升 hard，
+ *   · **提示词**（上游 `prompts.ts` 的 reason_cn 段：硬性要求写成「以句末标点收尾」）；
+ *   · **生成闸**（上游 `checks.ts` 的 `cardChecks`：不合格**不写回** ⇒ 防新的）；
+ *   · **库不变量**（上游 `card-invariants.ts`：**先 warn**——存量 573 张要等重跑清完才升 hard，
  *     否则 CI 会因为历史欠账长期变红，把「真红」淹掉）。
  *
  * 判定口径：`trim()` 后看**最后一个字符**，允许句末标点后面再跟收尾引号/括号/省略号

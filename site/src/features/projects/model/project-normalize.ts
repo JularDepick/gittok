@@ -1,5 +1,5 @@
 /* 向后兼容:旧数据缺少 summaryCn/category 等字段时的归一化。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 
 /** AI 强特征前缀（与后端 classifyCategory 一致；用于推荐配额与分类兜底） */
 const AI_PREFIXES = [
@@ -46,7 +46,7 @@ const AUTHORITATIVE_ORGS = new Set([
   "mistralai",
 ]);
 
-export function normalizeCard(card: FeedCard): FeedCard {
+export function normalizeCard(card: ProjectCard): ProjectCard {
   if (card.reasonCn) {
     card.reasonCn = card.reasonCn.replace(/[①②③④⑤⑥⑦⑧⑨⑩]/g, "");
   }
@@ -89,7 +89,7 @@ export function normalizeCard(card: FeedCard): FeedCard {
       card.category = "tool";
     }
   }
-  // 老数据兼容：旧 category 值映射到新体系（旧 feed.json 的值域与新类型不重叠，需 cast 判断）
+  // 老数据兼容：旧 category 值映射到新体系（旧项目数据的值域与新类型不重叠，需 cast 判断）
   const legacyCategory = card.category as string;
   if (legacyCategory === "skill") card.category = "tool";
   if (

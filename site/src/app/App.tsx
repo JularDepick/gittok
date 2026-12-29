@@ -1,41 +1,44 @@
 /* 应用根组件:状态编排与视图组合。 */
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import type { FeedCard } from "../data/model/feed.ts";
+import type { ProjectCard } from "../data/model/project.ts";
+import type { ProjectIndex } from "../data/model/project-data.ts";
 import type {
   Collection,
   Feedback,
   InteractionRecord,
   InteractionType,
   Preferences,
+  UserState,
 } from "../data/model/user.ts";
 import { SNAPSHOT_CAP } from "../data/model/user.ts";
 import {
   loadCollections,
   loadFeedback,
   loadFollowing,
-  loadInteractions,
   loadPreferences,
-  loadSeen,
   saveCollections,
   saveFeedback,
   saveFollowing,
-  saveInteractions,
   savePreferences,
-  saveSeen,
 } from "../data/user/user-storage.ts";
+import { saveInteractions, saveSeen } from "../data/user/user-state.ts";
 import { getAdapter } from "../data/adapters/index.ts";
+import { loadCachedText, saveCachedText } from "../shared/cache/idb-text-cache.ts";
 import { ErrorBoundary } from "../shared/ui/ErrorBoundary.tsx";
 import { useTheme } from "../shared/theme/use-theme.ts";
+import type { SnapshotMaps } from "../shared/storage/snapshots.ts";
 import { CreatorView } from "../features/creator/components/CreatorView.tsx";
 import { DetailOverlay } from "../features/detail/components/DetailOverlay.tsx";
 import { useDetailOpen } from "../features/detail/hooks/use-detail-open.ts";
 import { useIdleDetailPrefetch } from "../features/detail/hooks/use-idle-detail-prefetch.ts";
-import { FeedView } from "../features/feed/components/FeedView.tsx";
-import { useResponsiveCols } from "../features/feed/hooks/use-responsive-cols.ts";
-import { applyFilter } from "../features/feed/model/feed-filter.ts";
-import { isScrollableOverflow } from "../features/feed/model/feed-layout.ts";
-import { normalizeCard } from "../features/feed/model/feed-normalize.ts";
-import { buildFeedSections } from "../features/feed/model/feed-sections.ts";
+import { ProjectListView } from "../features/projects/components/ProjectListView.tsx";
+import { useResponsiveCols } from "../features/projects/hooks/use-responsive-cols.ts";
+import { applyFilter } from "../features/projects/model/project-filter.ts";
+import { isScrollableOverflow } from "../features/projects/model/card-layout.ts";
+import { normalizeCard } from "../features/projects/model/project-normalize.ts";
+import { buildRecommended, buildChannelSections, getSectionCards, recapped } from "../features/projects/model/channel-sections.ts";
+import { CATEGORY_SECTIONS, categoryOfKey } from "../features/projects/model/channel-axes.ts";
+import { applyJitter } from "../features/projects/model/project-order.ts";
 import { MeView, type MeViewKey } from "../features/me/components/MeView.tsx";
 import { useUserBackup } from "../features/me/hooks/use-user-backup.ts";
 import { SearchView } from "../features/search/components/SearchView.tsx";
@@ -47,13 +50,19 @@ import { ChannelDrawer } from "./components/ChannelDrawer.tsx";
 import type { Tab } from "./types.ts";
 import "../styles/main.css";
 
-export default function App() {
+export default function App({
+  initialSnapshots,
+  initialUserState,
+}: {
+  initialSnapshots?: SnapshotMaps;
+  initialUserState?: UserState;
+}) {
 
-  const [tab, setTabState] = useState<Tab>("feed");
+  const [tab, setTabState] = useState<Tab>("home");
   const setTab = useCallback((t: Tab) => {
     setTabState(t);
     try {
-      history.replaceState(null, "", t === "feed" ? "#" : `#${t}`);
+      history.replaceState(null, "", t === "home" ? "#" : `#${t}`);
     } catch {
       // 非浏览器/受限环境不报错，仅状态切换
     }
@@ -61,62 +70,93 @@ export default function App() {
   // 我的页子视图（喜欢/收藏/关注；关注体系在任务书 B）
   const [meView, setMeView] = useState<MeViewKey>("liked");
   const { preference: themePreference, resolved: resolvedTheme, setPreference: setThemePreference } = useTheme();
-  const [cards, setCards] = useState<FeedCard[]>([]);
+  const [cards, setCards] = useState<ProjectCard[]>([]);
   // ── 冻结式头片（二十二-0，2026-10-07）────────────────────────────────────────
-  // headCards＝冷启动先到的 baseline top-256（构建期与运行时同一份排序实现产出）。
-  // frozenRec＝全量到货时安装的「头片冻结序 + 尾部 append」：本会话推荐频道定序就此冻结，
+  // featuredProjects＝冷启动先到的 baseline top-256（构建期与运行时同一份排序实现产出）。
+  // frozenOrder＝全量到货时安装的「头片冻结序 + 尾部 append」：本会话推荐频道定序就此冻结，
   // 不再随 memo 重算洗牌——硬不变量＝全量到货零已渲染区重排（会话内定序字面保全）。
-  // 用户主动改偏好/关注时清空 frozenRec（回到原重算管线——那是用户动作，不是数据到货热替换）。
-  const [headCards, setHeadCards] = useState<FeedCard[] | null>(null);
-  const headCardsRef = useRef<FeedCard[] | null>(null);
-  const [frozenRec, setFrozenRec] = useState<FeedCard[] | null>(null);
+  // 用户主动改偏好/关注时清空 frozenOrder（回到原重算管线——那是用户动作，不是数据到货热替换）。
+  const [featuredProjects, setFeaturedProjects] = useState<ProjectCard[] | null>(null);
+  const featuredProjectsRef = useRef<ProjectCard[] | null>(null);
+  const [frozenOrder, setFrozenOrder] = useState<ProjectCard[] | null>(null);
+  const frozenOrderRef = useRef<ProjectCard[] | null>(null);
+  frozenOrderRef.current = frozenOrder;
+  const [projectIndex, setProjectIndex] = useState<ProjectIndex | null>(null);
+  const projectIndexRef = useRef<ProjectIndex | null>(null);
+  const [loadedPageCount, setLoadedPageCount] = useState(0);
+  const loadedPageCountRef = useRef(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
+  const [allProjectsLoaded, setAllProjectsLoaded] = useState(false);
+  const allProjectsLoadedRef = useRef(false);
+  const tailRef = useRef<ProjectCard[]>([]);
+  const [categoryProjects, setCategoryProjects] = useState<Record<string, ProjectCard[]>>({});
+  const [categoryLoading, setCategoryLoading] = useState<string | null>(null);
+  const categoryRequestedRef = useRef<Set<string>>(new Set());
+  const [allProjectsRequested, setAllProjectsRequested] = useState(false);
+  const requestAllProjects = useCallback(() => setAllProjectsRequested(true), []);
   const cardByRepo = useMemo(() => {
-    const map = new Map<string, FeedCard>();
+    const map = new Map<string, ProjectCard>();
     for (const c of cards) map.set(c.repo, c);
     return map;
   }, [cards]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<Feedback>(loadFeedback);
+  const [feedback, setFeedback] = useState<Feedback>(() => ({
+    ...loadFeedback(),
+    likedSnapshots: initialSnapshots?.liked ?? {},
+  }));
   // 已点赞集合（供卡片 ❤️ 标记；点赞不重排，仅此集合驱动小图标）
   const likedSet = useMemo(() => new Set(feedback.likes), [feedback.likes]);
   const dislikedSet = useMemo(() => new Set(feedback.dislikes), [feedback.dislikes]);
-  // 权重/交互只写 localStorage，不触发重渲染（交互零重排核心：点赞/点踩不重算 sections）
+  // 权重/交互只写本地存储，不触发重渲染（交互零重排核心：点赞/点踩不重算 sections）
   const [preferences, setPreferences] = useState<Preferences>(loadPreferences);
   const prefsRef = useRef(preferences);
-  // 首屏三选一引导（个性化 v2.2 L3 显式偏好）：preferredZone 未设置（首次/未跳过）时显示
+  // 首屏三选一引导（个性化 v2.2 L3 显式偏好）：preferredCategory 未设置（首次/未跳过）时显示
   const [showPrefPrompt, setShowPrefPrompt] = useState<boolean>(
-    () => preferences.preferredZone === undefined,
+    () => preferences.preferredCategory === undefined,
   );
-  const pickPreferredZone = (zone: string | null) => {
-    const next = { ...prefsRef.current, preferredZone: zone, lastUpdateTs: new Date().toISOString() };
+  const pickPreferredCategory = (categoryLabel: string | null) => {
+    const next = { ...prefsRef.current, preferredCategory: categoryLabel, lastUpdateTs: new Date().toISOString() };
     prefsRef.current = next;
     savePreferences(next);
     setPreferences(next);
     // 冻结式头片：用户主动改偏好 → 解除冻结（回到原重算管线）。这是用户动作，
     // 不是数据到货热替换，与「全量到货零重排」硬不变量不冲突。
-    setFrozenRec(null);
+    setFrozenOrder(null);
     setShowPrefPrompt(false);
   };
-  const [interactions] = useState<Record<string, InteractionRecord>>(loadInteractions);
+  const [interactions] = useState<Record<string, InteractionRecord>>(() => initialUserState?.interactions ?? {});
   const interactionsRef = useRef(interactions);
-  const [collections, setCollections] = useState<Collection[]>(loadCollections);
+  const [collections, setCollections] = useState<Collection[]>(() =>
+    loadCollections().map((col) => ({
+      ...col,
+      snapshots: initialSnapshots?.collections?.[col.id] ?? {},
+    })),
+  );
   // 到货时刻冻结序计算用的现行值（ref 渲染期同步，与 prefsRef 同一纪律）
   const collectionsRef = useRef(collections);
   collectionsRef.current = collections;
   // 关注列表（纯前端，localStorage 持久化；只影响关注频道/我的-关注）
   // 2026-09-01 关注解耦：关注集只认本机 localStorage（不再并入 data/following.json，
-  // 路人打开关注为空）；2026-09-05：关注频道只认 owner 匹配，bigbros 全出口退役
+  // 路人打开关注为空）；2026-09-05：关注频道只认 owner 匹配，旧收录来源已退役
   const [following, setFollowing] = useState<string[]>(loadFollowing);
   const followingSet = useMemo(() => new Set(following), [following]);
   const followingSetRef = useRef(followingSet);
   followingSetRef.current = followingSet;
   const backup = useUserBackup({ feedback, collections, following });
   // 创作者页栈（整页替换式子页面：push 进入更深层级，pop 逐级返回；
-  // 栈顶即当前创作者页；pop 到空数组回原 tab 原频道——tab/feedChannel 状态不动）
+  // 栈顶即当前创作者页；pop 到空数组回原 tab 原频道——tab/activeChannel 状态不动）
   const [viewStack, setViewStack] = useState<{ owner: string }[]>([]);
   const currentCreator = viewStack.length > 0 ? viewStack[viewStack.length - 1].owner : null;
-  const [seen] = useState<Record<string, number>>(loadSeen);
+  const handleTabChange = useCallback(
+    (nextTab: Tab) => {
+      setViewStack([]);
+      setTab(nextTab);
+    },
+    [setTab],
+  );
+  const [seen] = useState<Record<string, number>>(() => initialUserState?.seen ?? {});
   const seenRef = useRef(seen);
   const { detailCard, detailState, sourceRectRef, sourceElRef, openDetail: handleOpenDetail, closeDetail } =
     useDetailOpen(seenRef);
@@ -127,7 +167,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const appBodyRef = useRef<HTMLDivElement>(null);
-  const [feedChannel, setFeedChannel] = useState<string>("recommended");
+  const [activeChannel, setActiveChannel] = useState<string>("recommended");
   const [channelEnter, setChannelEnter] = useState(false);
   // 会话随机种子：每次打开应用重新生成——同一次会话内各卡相对顺序稳定（滚动不跳变），
   // 刷新/重开后顺序在相关性骨架内重新洗牌（TikTok 式新鲜感，2026-09-05 拍板：刷新不能每次都一模一样）
@@ -140,38 +180,116 @@ export default function App() {
   // 移动端频道抽屉开关（<768px 由 ☰ 打开；选中频道或点遮罩关闭，桌面无感）
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  /* 追加项目分片:保持已展示推荐序,只把新出现的卡按推荐序补到尾部。 */
+  const appendProjects = useCallback((incoming: ProjectCard[]) => {
+    const list = (Array.isArray(incoming) ? incoming : []).map(normalizeCard);
+    if (list.length === 0) return;
+    setCards((prev) => [...prev, ...list]);
+    tailRef.current = [...tailRef.current, ...list];
+    const featured = featuredProjectsRef.current ?? [];
+    const now = Date.now();
+    const recommended = applyJitter(
+      buildRecommended(
+        applyFilter(
+          tailRef.current.filter((c) => c.reasonCn && c.reasonCn.length > 0),
+          seenRef.current,
+          interactionsRef.current,
+          collectionsRef.current,
+        ),
+        prefsRef.current,
+        seenRef.current,
+        interactionsRef.current,
+        followingSetRef.current,
+        now,
+      ),
+      sessionSeedRef.current,
+      seenRef.current,
+      now,
+      0.2,
+    );
+    const current = frozenOrderRef.current ?? featured;
+    const existing = new Set(current.map((c) => c.repo));
+    const next = [...current, ...recommended.filter((c) => !existing.has(c.repo))];
+    frozenOrderRef.current = next;
+    setFrozenOrder(next);
+  }, []);
 
-  // 加载 feed.json：同日 IndexedDB 缓存命中 → 缓存文本立即渲染（秒开），后台再拉最新
-  // 版本校验，有变化才热替换（2026-09-05 加载提速：数据每天 digest 一次，日内刷新几乎全命中）
-  // ── 十二轮 T3「按需详情」：boot 不再预热 5.6MB 的 feed-details.json（旧 warmFeedDetails +
-  //    idle prefetch 已删）——详情表只在**首次打开详情**时拉取（弹层即时开、detailCn 到位补渲、
-  //    看门狗与同日 IndexedDB 缓存延续，见 feed-payload.ts / handleOpenDetail）。
-  // ── 冻结式头片（二十二-0，2026-10-07）：冷启动（无同日缓存）先取头片（gzip ≈107KB）
-  //    即时渲染推荐频道——冷路径数据字节从 1.2MB 级降到 ≤110KB 级。顺序取数是有意的：
-  //    头片独享带宽窗口先到（五轮 T1 教训：大小件并行小件饿死），全量随后后台走完
-  //    主源/镜像链；到货时推荐频道装「头片冻结序 + 尾部 append」，与 setCards 同一批
-  //    提交（不存在「先按全量重排再冻结」的中间帧）。
+  const requestNextPage = useCallback(async () => {
+    const index = projectIndexRef.current;
+    if (!index || loadingMoreRef.current || allProjectsLoadedRef.current) return;
+    const page = loadedPageCountRef.current;
+    if (page >= index.pages.length) {
+      allProjectsLoadedRef.current = true;
+      setAllProjectsLoaded(true);
+      return;
+    }
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const list = (await getAdapter().getProjectPage?.(page)) ?? [];
+      loadedPageCountRef.current = page + 1;
+      setLoadedPageCount(loadedPageCountRef.current);
+      appendProjects(list);
+      if (loadedPageCountRef.current >= index.pages.length) {
+        allProjectsLoadedRef.current = true;
+        setAllProjectsLoaded(true);
+      }
+    } catch (err: unknown) {
+      console.warn("[projects] 加载下一页失败", err instanceof Error ? err.message : err);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [appendProjects]);
+
+  /* 首屏:同日缓存 + 特色项目 + 项目索引;全量项目仅在需要时加载。 */
   useEffect(() => {
     let cancelled = false;
+    let hadCache = false;
     const source = getAdapter();
-    const applyData = (data: FeedCard[]) => {
-      setCards((Array.isArray(data) ? data : []).map(normalizeCard));
+    const applyFeatured = (data: ProjectCard[]) => {
+      if (!Array.isArray(data) || data.length === 0) return;
+      const list = data.map(normalizeCard);
+      featuredProjectsRef.current = list;
+      setFeaturedProjects(list);
+      setCards((prev) => (prev.length === 0 ? list : prev));
+      if (tailRef.current.length === 0) {
+        frozenOrderRef.current = list;
+        setFrozenOrder(list);
+      }
       setLoading(false);
     };
     (async () => {
       try {
-        const head = source.getHeadFeed ? await source.getHeadFeed() : await source.getFeed();
+        const cachedFeatured = await loadCachedText("projects:featured");
         if (cancelled) return;
-        if (Array.isArray(head) && head.length > 0) {
-          headCardsRef.current = head.map(normalizeCard);
-          setHeadCards(headCardsRef.current);
-          setLoading(false);
+        if (cachedFeatured) {
+          try {
+            applyFeatured(JSON.parse(cachedFeatured) as ProjectCard[]);
+            hadCache = true;
+          } catch {
+            /* 缓存损坏走网络 */
+          }
         }
-        const list = await source.getFeed();
+        const [featured, index] = await Promise.all([
+          source.getFeaturedProjects ? source.getFeaturedProjects() : source.getProjects(),
+          source.getProjectIndex ? source.getProjectIndex().catch(() => null) : Promise.resolve(null),
+        ]);
         if (cancelled) return;
-        applyData(list);
+        if (index) {
+          projectIndexRef.current = index;
+          setProjectIndex(index);
+          if (index.pages.length === 0) {
+            allProjectsLoadedRef.current = true;
+            setAllProjectsLoaded(true);
+          }
+        }
+        applyFeatured(featured);
+        if (Array.isArray(featured) && featured.length > 0) {
+          void saveCachedText("projects:featured", JSON.stringify(featured));
+        }
       } catch (err: unknown) {
-        if (cancelled) return;
+        if (cancelled || hadCache) return;
         setError(err instanceof Error ? err.message : String(err));
         setLoading(false);
       }
@@ -180,6 +298,104 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  /* 搜索或非推荐频道按需加载全量项目;分类频道走分类索引与分类分片。 */
+  useEffect(() => {
+    if (!allProjectsRequested) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await getAdapter().getProjects();
+        if (cancelled) return;
+        const normalized = (Array.isArray(list) ? list : []).map(normalizeCard);
+        const featured = featuredProjectsRef.current ?? [];
+        const featuredSet = new Set(featured.map((c) => c.repo));
+        const tail = normalized.filter((c) => !featuredSet.has(c.repo));
+        tailRef.current = tail;
+        setCards(normalized);
+        const now = Date.now();
+        const recommended = applyJitter(
+          buildRecommended(
+            applyFilter(
+              tail.filter((c) => c.reasonCn && c.reasonCn.length > 0),
+              seenRef.current,
+              interactionsRef.current,
+              collectionsRef.current,
+            ),
+            prefsRef.current,
+            seenRef.current,
+            interactionsRef.current,
+            followingSetRef.current,
+            now,
+          ),
+          sessionSeedRef.current,
+          seenRef.current,
+          now,
+          0.2,
+        );
+        const next = [...featured, ...recommended.filter((c) => !featuredSet.has(c.repo))];
+        frozenOrderRef.current = next;
+        setFrozenOrder(next);
+        const index = projectIndexRef.current;
+        if (index) {
+          loadedPageCountRef.current = index.pages.length;
+          setLoadedPageCount(index.pages.length);
+        }
+        allProjectsLoadedRef.current = true;
+        setAllProjectsLoaded(true);
+        setLoading(false);
+      } catch (err: unknown) {
+        if (cancelled) return;
+        if (!featuredProjectsRef.current) {
+          setError(err instanceof Error ? err.message : String(err));
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [allProjectsRequested]);
+
+  useEffect(() => {
+    if (tab === "search") requestAllProjects();
+    else if (activeChannel !== "recommended" && !categoryOfKey(activeChannel)) requestAllProjects();
+  }, [tab, activeChannel, requestAllProjects]);
+
+  useEffect(() => {
+    const category = categoryOfKey(activeChannel);
+    if (!category || categoryRequestedRef.current.has(category)) return;
+    categoryRequestedRef.current.add(category);
+    setCategoryLoading(category);
+    setCategoryProjects((prev) => ({ ...prev, [category]: [] }));
+    (async () => {
+      try {
+        const index = await getAdapter().getCategoryIndex?.();
+        const entry = index?.categories.find((item) => item.key === category);
+        if (!entry) throw new Error(`分类索引缺少 ${category}`);
+        const pageLists = await Promise.all(
+          entry.pages.map((_, page) => getAdapter().getCategoryPage?.(category, page) ?? Promise.resolve([])),
+        );
+        setCategoryProjects((prev) => ({ ...prev, [category]: pageLists.flat().map(normalizeCard) }));
+      } catch (err: unknown) {
+        console.warn(`[projects] 加载分类 ${category} 失败`, err instanceof Error ? err.message : err);
+        categoryRequestedRef.current.delete(category);
+      } finally {
+        setCategoryLoading((prev) => (prev === category ? null : prev));
+      }
+    })();
+  }, [activeChannel]);
+
+  const activeCategory = categoryOfKey(activeChannel);
+  const featuredOnly = !loading && !error && featuredProjects !== null && loadedPageCount === 0 && !allProjectsLoaded;
+  const activeAllLoaded = activeCategory
+    ? categoryLoading === null && (categoryProjects[activeCategory]?.length ?? 0) > 0
+    : allProjectsLoaded;
+  const handleRequestMore = useCallback(() => {
+    if (activeCategory) return;
+    if (activeChannel === "recommended") void requestNextPage();
+    else requestAllProjects();
+  }, [activeCategory, activeChannel, requestNextPage, requestAllProjects]);
 
   // Esc 的关闭已移进 CardDetail（四轮 T8②）：Esc / 点 X / 点遮罩 对用户是同一件事
   // 「关掉它回列表」，三条路径必须走同一条退场，否则会被读成「有的地方卡一下」。
@@ -227,7 +443,7 @@ export default function App() {
           tw[tag.name] = Math.max(0.01, Math.min(1.0, (tw[tag.name] ?? 0.15) + delta * factor));
         }
       }
-      const next = { tagWeights: tw, lastUpdateTs: new Date().toISOString() };
+      const next = { ...prefsRef.current, tagWeights: tw, lastUpdateTs: new Date().toISOString() };
       prefsRef.current = next;
       savePreferences(next);
     },
@@ -244,7 +460,7 @@ export default function App() {
         // 点赞时留存卡片快照（列表展示不依赖当天数据）；超容量上限则只记 repo 名
         const likedSnapshots = { ...(prev.likedSnapshots ?? {}) };
         if (likes.includes(repo) && !likedSnapshots[repo]) {
-          const card = cardByRepo.get(repo);
+          const card = cardByRepo.get(repo) ?? (detailCard?.repo === repo ? detailCard : undefined);
           if (card && Object.keys(likedSnapshots).length < SNAPSHOT_CAP) {
             likedSnapshots[repo] = card;
           }
@@ -262,7 +478,7 @@ export default function App() {
       // 权重累加（原逻辑保留），排序在下次页面加载/刷新时生效 —— 不触发 sections 重算
       updateTagWeights([repo], 0.03);
     },
-    [updateTagWeights, cardByRepo],
+    [updateTagWeights, cardByRepo, detailCard],
   );
 
   const handleDislike = useCallback(
@@ -284,7 +500,7 @@ export default function App() {
           };
         }
         saveInteractions(interactionsRef.current);
-        const next = { likes, dislikes };
+        const next = { likes, dislikes, likedSnapshots: prev.likedSnapshots ?? {} };
         saveFeedback(next);
         return next;
       });
@@ -385,7 +601,7 @@ export default function App() {
       return next;
     });
     // 冻结式头片：关注影响推荐序（followBoost）→ 用户动作解除冻结，与改偏好同理
-    setFrozenRec(null);
+    setFrozenOrder(null);
   }, []);
 
   const openCreator = useCallback(
@@ -403,9 +619,9 @@ export default function App() {
     setViewStack((prev) => prev.slice(0, -1));
   }, []);
 
-  // 历史数据迁移：feed 加载完成后——
+  // 历史数据迁移：项目数据加载完成后——
   // 1) 为旧的 likes/收藏（只有 repo 名）补快照：repo 还在当天数据里的自动补上
-  // 2) 清理无数据记录：无快照且不在当天数据的（历史遗留无法找回），从列表中移除，避免「N 个喜欢 0 个可展示」
+  // 2) 不自动删除找不到快照的喜欢/收藏记录,避免数据源暂时缺失时丢失用户数据
   useEffect(() => {
     if (cards.length === 0) return;
     setFeedback((prev) => {
@@ -421,11 +637,8 @@ export default function App() {
           }
         }
       }
-      // 2) 清理无数据记录（有快照的保留——快照是主要数据源，不依赖当天数据）
-      const keptLikes = prev.likes.filter((repo) => likedSnapshots[repo] || cardByRepo.has(repo));
-      if (keptLikes.length !== prev.likes.length) changed = true;
       if (!changed) return prev;
-      const next = { ...prev, likes: keptLikes, likedSnapshots };
+      const next = { ...prev, likedSnapshots };
       saveFeedback(next);
       return next;
     });
@@ -443,10 +656,7 @@ export default function App() {
             }
           }
         }
-        // 2) 清理无数据记录
-        const keptRepos = col.repos.filter((repo) => snapshots[repo] || cardByRepo.has(repo));
-        if (keptRepos.length !== col.repos.length) changed = true;
-        return { ...col, repos: keptRepos, snapshots };
+        return { ...col, snapshots };
       });
       if (!changed) return prev;
       saveCollections(next);
@@ -463,11 +673,11 @@ export default function App() {
 
   const sections = useMemo(
     () =>
-      buildFeedSections({
+      buildChannelSections({
         visibleCards,
-        headCards,
+        featuredProjects,
         cards,
-        frozenRec,
+        frozenOrder,
         preferences,
         seen,
         interactions,
@@ -476,26 +686,46 @@ export default function App() {
         seed: sessionSeedRef.current,
         now: Date.now(),
       }),
-    [visibleCards, preferences, seen, interactions, followingSet, frozenRec, headCards, cards, collections],
+    [visibleCards, preferences, seen, interactions, followingSet, frozenOrder, featuredProjects, cards, collections],
   );
 
   // 当前频道内容（单频道独立渲染；点踩消失的卡不再渲染）
   const activeSection = useMemo(() => {
-    const sec = sections.find((s) => s.key === feedChannel);
-    if (!sec || sec.cards.length === 0) return null;
-    return sec;
-  }, [sections, feedChannel]);
+    const category = categoryOfKey(activeChannel);
+    if (category) {
+      const def = CATEGORY_SECTIONS.find((section) => section.key === activeChannel);
+      const list = categoryProjects[category];
+      if (!def || !list || list.length === 0) return null;
+      const now = Date.now();
+      const categoryCards = recapped(
+        applyJitter(
+          getSectionCards(list, activeChannel, followingSet, seen, now, interactions),
+          sessionSeedRef.current,
+          seen,
+          now,
+          0.18,
+        ),
+        activeChannel,
+      );
+      return { ...def, cards: categoryCards };
+    }
+    const section = sections.find((item) => item.key === activeChannel);
+    if (!section || section.cards.length === 0) return null;
+    return section;
+  }, [sections, activeChannel, categoryProjects, followingSet, seen, interactions]);
 
-  // 冻结式头片冷窗（二十二-0）：头片已渲染、全量未到。此窗口里只有推荐频道有数据——
-  // 其他频道/搜索保持加载态（不渲染残缺序，验收④），推荐频道照常可刷可点。
-  const coldHeadOnly = !loading && !error && headCards !== null && cards.length === 0;
+  const activeTotalCount = activeCategory
+    ? (categoryProjects[activeCategory]?.length ?? 0)
+    : activeChannel === "recommended"
+      ? (projectIndex?.totalCount ?? activeSection?.cards.length ?? 0)
+      : (activeSection?.cards.length ?? 0);
 
   // 喜欢的卡片（快照优先，其次匹配当天数据；快照缺失且当天数据也没有的——旧记录无法找回）
   const likedCards = useMemo(() => {
     const snapshots = feedback.likedSnapshots ?? {};
     return feedback.likes
       .map((repo) => snapshots[repo] ?? cardByRepo.get(repo))
-      .filter((c): c is FeedCard => !!c);
+      .filter((c): c is ProjectCard => !!c);
   }, [feedback.likes, feedback.likedSnapshots, cardByRepo]);
 
   // 搜索结果（加权 AND：多词必须全命中，repo/name/owner 权重优先；owner 命中进创作者组）
@@ -559,7 +789,7 @@ export default function App() {
   }, [cards, currentCreator]);
 
   // 我的-关注：关注的创作者（只认本机 localStorage）；count = TA 的项目数
-  // （旧 starCount「TA star 过的库内项目」已随 bigbros 全出口退役移除，2026-09-05）
+  // （旧 starCount「TA star 过的库内项目」已随旧收录来源退役移除，2026-09-05）
   const followedCreators = useMemo(() => {
     const ownerCount = new Map<string, number>();
     for (const c of cards) {
@@ -571,13 +801,13 @@ export default function App() {
   }, [following, cards]);
 
   // 频道切换（侧边栏目的地导航，无取消态）
-  const switchFeedChannel = useCallback(
+  const switchChannel = useCallback(
     (key: string) => {
-      if (key !== feedChannel) setChannelEnter(true);
-      setFeedChannel(key);
+      if (key !== activeChannel) setChannelEnter(true);
+      setActiveChannel(key);
       appBodyRef.current?.scrollTo(0, 0);
     },
-    [feedChannel],
+    [activeChannel],
   );
 
   useEffect(() => {
@@ -586,13 +816,14 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [channelEnter]);
 
-  // 非 feed 上下文点频道（搜索/Agent/创作者页的常驻侧栏、移动端抽屉）：先回首页再切频道
-  const pickChannelGoFeed = useCallback(
+  // 非首页上下文点频道（搜索/Agent/创作者页的常驻侧栏、移动端抽屉）：先回首页再切频道
+  const pickChannelGoHome = useCallback(
     (key: string) => {
-      setTab("feed");
-      switchFeedChannel(key);
+      setViewStack([]);
+      setTab("home");
+      switchChannel(key);
     },
-    [switchFeedChannel],
+    [switchChannel],
   );
 
   const stats = useMemo(
@@ -609,17 +840,17 @@ export default function App() {
 
   return (
     <div className="app">
-      <AppHeader tab={tab} onTabChange={setTab} onOpenDrawer={() => setDrawerOpen(true)} />
+      <AppHeader tab={tab} onTabChange={handleTabChange} onOpenDrawer={() => setDrawerOpen(true)} />
 
       <div className="app-body" ref={appBodyRef}>
         {/* N5:主内容区边界——信息流/搜索/创作者页任何渲染崩溃都落进可恢复错误 UI。 */}
         <ErrorBoundary label="主内容区">
-          <main className="main main-feed">
+          <main className="main main-projects">
             {viewStack.length > 0 && currentCreator ? (
               <CreatorView
                 sections={sections}
-                feedChannel={feedChannel}
-                onPickChannel={pickChannelGoFeed}
+                activeChannel={activeChannel}
+                onPickChannel={pickChannelGoHome}
                 owner={currentCreator}
                 projects={creatorCards}
                 likedSet={likedSet}
@@ -632,20 +863,25 @@ export default function App() {
               />
             ) : (
               <>
-                {tab === "feed" && (
-                  <FeedView
+                {tab === "home" && (
+                  <ProjectListView
                     sections={sections}
                     activeSection={activeSection}
-                    feedChannel={feedChannel}
+                    activeChannel={activeChannel}
                     loading={loading}
                     error={error}
-                    coldHeadOnly={coldHeadOnly}
+                    featuredOnly={featuredOnly}
                     showPrefPrompt={showPrefPrompt}
                     channelEnter={channelEnter}
                     likedSet={likedSet}
                     dislikedSet={dislikedSet}
-                    onPickChannel={switchFeedChannel}
-                    onPickPreferredZone={pickPreferredZone}
+                    onPickChannel={switchChannel}
+                    onPickPreferredCategory={pickPreferredCategory}
+                    onRequestMore={handleRequestMore}
+                    loadingMore={loadingMore}
+                    allLoaded={activeAllLoaded}
+                    channelLoading={activeCategory !== null && categoryLoading === activeCategory}
+                    totalCount={activeTotalCount}
                     onOpenDetail={handleOpenDetail}
                     onOpenCreator={openCreator}
                     onExpose={handleExpose}
@@ -655,7 +891,7 @@ export default function App() {
                   <MeView
                     meView={meView}
                     onSelectView={setMeView}
-                    likedCount={feedback.likes.length}
+                    likedCount={likedCards.length}
                     likedCards={likedCards}
                     likedSet={likedSet}
                     dislikedSet={dislikedSet}
@@ -678,16 +914,18 @@ export default function App() {
                     themePreference={themePreference}
                     resolvedTheme={resolvedTheme}
                     onThemeChange={setThemePreference}
+                    preferredCategory={preferences.preferredCategory ?? null}
+                    onPreferredCategoryChange={pickPreferredCategory}
                   />
                 )}
                 {tab === "search" && (
                   <SearchView
                     sections={sections}
-                    feedChannel={feedChannel}
-                    onPickChannel={pickChannelGoFeed}
+                    activeChannel={activeChannel}
+                    onPickChannel={pickChannelGoHome}
                     query={searchQuery}
                     onQueryChange={setSearchQuery}
-                    coldHeadOnly={coldHeadOnly}
+                    featuredOnly={featuredOnly}
                     topicChips={topicChips}
                     hotPreview={hotPreview}
                     hotCols={hotCols}
@@ -719,15 +957,15 @@ export default function App() {
       <ChannelDrawer
         open={drawerOpen}
         sections={sections}
-        activeKey={feedChannel}
+        activeKey={activeChannel}
         onPick={(key) => {
-          pickChannelGoFeed(key);
+          pickChannelGoHome(key);
           setDrawerOpen(false);
         }}
         onClose={() => setDrawerOpen(false)}
       />
 
-      <BottomNav tab={tab} onTabChange={setTab} />
+      <BottomNav tab={tab} onTabChange={handleTabChange} />
 
       {detailCard && (
         <DetailOverlay

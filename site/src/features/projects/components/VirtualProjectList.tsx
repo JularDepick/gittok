@@ -1,48 +1,50 @@
 /* 信息流虚拟列表:列式瀑布流 + 上下垫片窗口 + 实测回填 + FLIP 补差。 */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import { measureCards as measureCardsFlip, playCardsFlip, type FlipEntry } from "../../../shared/motion/flip.ts";
 import { useIdleDetailPrefetch } from "../../detail/hooks/use-idle-detail-prefetch.ts";
 import {
-  FEED_GRID_REF,
-  FEED_MOBILE_MAX_WIDTH,
+  GRID_REF_WIDTH,
+  MOBILE_MAX_WIDTH,
   buildColumnIndex,
   estCardHeightFor,
-  feedCardShapeFor,
-  feedColWindowFromPrefix,
-  feedColsForContentWidth,
-  feedTierMetricsFor,
-  feedViewportOf,
+  cardShapeFor,
+  columnWindowFromPrefix,
+  columnsForWidth,
+  tierMetricsFor,
+  viewportOf,
   nearestScrollRoot,
   sameColWindows,
-  type FeedColWindow,
-} from "../model/feed-layout.ts";
-import { useFeedGrid } from "../hooks/use-feed-grid.ts";
-import { FeedCardMemo } from "./FeedCard.tsx";
+  type ColumnWindow,
+} from "../model/card-layout.ts";
+import { useProjectGrid } from "../hooks/use-project-grid.ts";
+import { ProjectCardMemo } from "./ProjectCard.tsx";
 
-interface FeedVirtualListProps {
-  cards: FeedCard[];
+interface VirtualProjectListProps {
+  cards: ProjectCard[];
   likedSet: ReadonlySet<string>;
   dislikedSet: ReadonlySet<string>;
-  onOpen: (card: FeedCard, sourceEl?: HTMLElement) => void;
+  onOpen: (card: ProjectCard, sourceEl?: HTMLElement) => void;
   onEndHint?: string;
   channel?: string;
   onOpenCreator?: (owner: string) => void;
   entering?: boolean;
   /** 曝光回调：进入渲染窗口的卡视为「已刷过」（新鲜度降权依据），由父组件持久化 */
   onExpose?: (repos: string[]) => void;
+  /** 渲染窗口接近列表末尾时触发（用于按需加载下一批数据）。 */
+  onNearEnd?: () => void;
 }
 
 /** 十一轮：把「会不会改变渲染」折成一个签名——resize 的 RO 每 tick 都跑 measure，
  *  签名不变就不再 setState（防全量重渲风暴）。十二轮：卡高/行数退场（自然高度），
  *  签名只剩卡宽取整/标签槽位/摘要字号。 */
-function feedShapeSig(s: { cardWidth: number; tagSlots: number; summaryFontPx: number }): string {
+function shapeSignature(s: { cardWidth: number; tagSlots: number; summaryFontPx: number }): string {
   return `${Math.round(s.cardWidth)}|${s.tagSlots}|${s.summaryFontPx.toFixed(2)}`;
 }
 
-const EMPTY_COL_WIN: FeedColWindow = { startIdx: 0, endIdx: 0, topPad: 0, bottomPad: 0 };
+const EMPTY_COL_WIN: ColumnWindow = { startIdx: 0, endIdx: 0, topPad: 0, bottomPad: 0 };
 
-export function FeedVirtualList({
+export function VirtualProjectList({
   cards,
   likedSet,
   dislikedSet,
@@ -52,39 +54,40 @@ export function FeedVirtualList({
   onOpenCreator,
   entering = false,
   onExpose,
-}: FeedVirtualListProps) {
-  const { cols: gridCols, rowGap, mobile } = useFeedGrid();
-  // 档位常数（chrome）与列数同源：手机档换一套几何常数（见 feedTierMetricsFor）。
-  const { chrome } = feedTierMetricsFor(mobile);
+  onNearEnd,
+}: VirtualProjectListProps) {
+  const { cols: gridCols, rowGap, mobile } = useProjectGrid();
+  // 档位常数（chrome）与列数同源：手机档换一套几何常数（见 tierMetricsFor）。
+  const { chrome } = tierMetricsFor(mobile);
   const wrapRef = useRef<HTMLDivElement>(null);
   // 十一轮：形态签名缓存——resize 的 RO 每 tick 都跑 measure，签名不变就不再 setState
   //（渲染宽由 CSS 列宽算式天然跟手；state 只在卡宽/槽位/字号真变时更新）。
   const shapeSigRef = useRef("");
-  // G-10 / 2026-09-23 第四版：列数是**单一真源**——由本组件量出网格可用宽、按 feedColsForContentWidth
-  // 反解（规则见 feed-layout.ts：卡宽落在 [460, 793]），然后同时喂给两处：
-  // ① CSS 变量 `--feed-cols`（.feed-list 的列宽算式）② 瀑布流入列（i%K）。
+  // G-10 / 2026-09-23 第四版：列数是**单一真源**——由本组件量出网格可用宽、按 columnsForWidth
+  // 反解（规则见 card-layout.ts：卡宽落在 [460, 793]），然后同时喂给两处：
+  // ① CSS 变量 `--project-cols`（.project-list 的列宽算式）② 瀑布流入列（i%K）。
   // 二轮甲2/乙1（2026-09-23）：首帧列数**初值直接由视口宽按同一套门槛算出**——
   // 可用宽 ≈ 视口 − 侧栏(216) − 内距(48) − 滚动条槽(8)。
   // ── 2026-09-24 四轮 T3：offset 的分档**必须跟着形态走**（历史：76 是已删 icon-rail 的缩进）──
-  // ── 八轮（2026-09-25）：形态与列数**同源同帧**（列数规则见 feed-layout.ts 注释）──
+  // ── 八轮（2026-09-25）：形态与列数**同源同帧**（列数规则见 card-layout.ts 注释）──
   // ── 九轮（2026-09-25 第二轮）：**手机档也走同一算式**（首帧估算给值，防「首帧画错再跳」）──
   // ── 十轮 T1：offset 收正为 272；门槛移到网格 936 后 8px 误差会闪变，实测定案 ──
   const [contentW, setContentW] = useState(() =>
     typeof window === "undefined"
       ? 0
-      : window.innerWidth <= FEED_MOBILE_MAX_WIDTH
+      : window.innerWidth <= MOBILE_MAX_WIDTH
         ? Math.max(0, window.innerWidth - 32)
-        : Math.min(window.innerWidth - 272, FEED_GRID_REF),
+        : Math.min(window.innerWidth - 272, GRID_REF_WIDTH),
   );
   const [cols, setCols] = useState(() => {
     if (typeof window === "undefined") return gridCols;
     const vw = window.innerWidth;
-    if (vw <= FEED_MOBILE_MAX_WIDTH) return 1;
-    return feedColsForContentWidth(Math.min(vw - 272, FEED_GRID_REF), rowGap);
+    if (vw <= MOBILE_MAX_WIDTH) return 1;
+    return columnsForWidth(Math.min(vw - 272, GRID_REF_WIDTH), rowGap);
   });
-  // FLIP 的量测根：`.feed-content`（卡片在它内部的 .feed-window 里，频道头/偏好条是它的直接子元素）。
-  // 拿不到时退回 .feed-window（只有卡片参与，退化到二轮的行为）。
-  const flipRoot = (el: HTMLElement): HTMLElement => el.closest<HTMLElement>(".feed-content") ?? el;
+  // FLIP 的量测根：`.project-content`（卡片在它内部的 .project-window 里，频道头/偏好条是它的直接子元素）。
+  // 拿不到时退回 .project-window（只有卡片参与，退化到二轮的行为）。
+  const flipRoot = (el: HTMLElement): HTMLElement => el.closest<HTMLElement>(".project-content") ?? el;
   const beforeRef = useRef<FlipEntry[] | null>(null);
   const reducedMotionRef = useRef(false);
   useEffect(() => {
@@ -94,20 +97,20 @@ export function FeedVirtualList({
     const wrap = wrapRef.current;
     if (!wrap) return;
     const measure = () => {
-      const list = wrap.querySelector<HTMLElement>(".feed-list");
+      const list = wrap.querySelector<HTMLElement>(".project-list");
       if (!list) return;
       const w = list.clientWidth;
-      const next = feedColsForContentWidth(w, rowGap);
+      const next = columnsForWidth(w, rowGap);
       // 形态与列数同源同帧：网格宽 + 列数 ⇒ {卡宽, 摘要字号, 标签槽位}。
       // ── 2026-09-30（十一轮）：形态签名不变就不再 setState（防 resize 重渲风暴）──
-      const sig = feedShapeSig(feedCardShapeFor(w, next, rowGap, chrome));
+      const sig = shapeSignature(cardShapeFor(w, next, rowGap, chrome));
       if (sig === shapeSigRef.current) return;
       shapeSigRef.current = sig;
       setContentW(w);
       setCols((prev) => {
         if (prev === next) return prev;
         // 列数真的要变：先把旧布局矩形量下来，等 DOM 重排后按 FLIP 补差。
-        // 三轮 T1：量测根从 `.feed-list` 提到 `.feed-content`——频道头/偏好条与卡片同源变宽，
+        // 三轮 T1：量测根从 `.project-list` 提到 `.project-content`——频道头/偏好条与卡片同源变宽，
         // 一起补差（它们原先没人管，实测一帧跳 157px）。
         if (!reducedMotionRef.current) beforeRef.current = measureCardsFlip(flipRoot(wrap));
         return next;
@@ -129,7 +132,7 @@ export function FeedVirtualList({
   // ── 十二轮：列式瀑布流（Chrome 153 无 grid masonry ⇒ JS 列式）──────────────────
   // 档内形态（唯一读法）：网格宽 + 列数 ⇒ 卡宽/摘要字号/标签槽位。卡高＝内容自然高度。
   const shape = useMemo(
-    () => feedCardShapeFor(contentW, cols, rowGap, chrome),
+    () => cardShapeFor(contentW, cols, rowGap, chrome),
     [contentW, cols, rowGap, chrome],
   );
   const cardWidth = shape.cardWidth;
@@ -192,9 +195,9 @@ export function FeedVirtualList({
   const [winKey, setWinKey] = useState(listKey);
   const initWin = () =>
     layout.prefix.map((p) =>
-      feedColWindowFromPrefix(p, 0, typeof window !== "undefined" ? window.innerHeight : 900),
+      columnWindowFromPrefix(p, 0, typeof window !== "undefined" ? window.innerHeight : 900),
     );
-  const [win, setWin] = useState<FeedColWindow[]>(initWin);
+  const [win, setWin] = useState<ColumnWindow[]>(initWin);
   if (winKey !== listKey) {
     // 数据/频道/列数/卡宽变了：窗口按新布局重置（滚动位置由调用方复位）。
     setWinKey(listKey);
@@ -208,9 +211,9 @@ export function FeedVirtualList({
     const update = () => {
       const wrap = wrapRef.current;
       if (!wrap) return;
-      const { listTop, viewportHeight } = feedViewportOf(wrap, root);
+      const { listTop, viewportHeight } = viewportOf(wrap, root);
       const viewTop = -listTop;
-      const next = layout.prefix.map((p) => feedColWindowFromPrefix(p, viewTop, viewTop + viewportHeight));
+      const next = layout.prefix.map((p) => columnWindowFromPrefix(p, viewTop, viewTop + viewportHeight));
       setWin((prev) => (sameColWindows(prev, next) ? prev : next));
     };
     let raf = 0;
@@ -270,7 +273,7 @@ export function FeedVirtualList({
       }
     }
     // ② 量本帧所有在 DOM 的卡（连同当时的估算值一起存，宽度代际切换时按比例缩放）。
-    const els = wrap.querySelectorAll<HTMLElement>(".feed-list > .feed-col > .card");
+    const els = wrap.querySelectorAll<HTMLElement>(".project-list > .project-col > .card");
     let changed = false;
     for (const el of els) {
       const repo = el.dataset.repo;
@@ -289,7 +292,7 @@ export function FeedVirtualList({
     if (!changed) return;
     // ③ 记锚卡（各列最后一张顶边 ≤ 视口顶的卡里，顶偏移最大者＝最贴近视口顶）再 bump。
     const root = nearestScrollRoot(wrap);
-    const { listTop } = feedViewportOf(wrap, root);
+    const { listTop } = viewportOf(wrap, root);
     const viewTop = -listTop;
     let best: { repo: string; top: number; gen: string } | null = null;
     for (let c = 0; c < layout.colIdx.length; c++) {
@@ -337,10 +340,22 @@ export function FeedVirtualList({
   const exposedKey = `${listKey}:${visibleWin.map((w) => `${w.startIdx}:${w.endIdx}`).join("|")}`;
   const onExposeRef = useRef(onExpose);
   onExposeRef.current = onExpose;
+  const onNearEndRef = useRef(onNearEnd);
+  onNearEndRef.current = onNearEnd;
   useEffect(() => {
     if (!onExposeRef.current || visibleIdx.length === 0) return;
     onExposeRef.current(visibleIdx.map((idx) => cards[idx].repo));
     // visibleIdx 每渲染重算（内容不变时同值），以 exposedKey 为触发键。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exposedKey]);
+  useEffect(() => {
+    const cb = onNearEndRef.current;
+    if (!cb || cards.length === 0) return;
+    const nearEnd = layout.colIdx.some((idxs, c) => {
+      const w = visibleWin[c];
+      return idxs.length > 0 && w.endIdx >= Math.max(0, idxs.length - 2);
+    });
+    if (nearEnd) cb();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exposedKey]);
 
@@ -354,20 +369,20 @@ export function FeedVirtualList({
   useIdleDetailPrefetch(visibleIdx.map((idx) => cards[idx].repo));
 
   return (
-    <div ref={wrapRef} className={entering ? "feed-window channel-entering" : "feed-window"}>
+    <div ref={wrapRef} className={entering ? "project-window channel-entering" : "project-window"}>
       {/* data-cols：列数分流用**显式属性**（CSS 侧 `[data-cols="1"]` 读它）。
-          `--feed-cols` 保留：它是 CSS 变量，.feed-col 的列宽算式按它取列数，JS 入列也读它。
+          `--project-cols` 保留：它是 CSS 变量，.project-col 的列宽算式按它取列数，JS 入列也读它。
           十三轮：摘要字号恒定 0.98rem（CSS 字面量），JS 不再写任何形态变量。 */}
-      <div className="feed-list" data-cols={cols} style={{ "--feed-cols": cols } as React.CSSProperties}>
+      <div className="project-list" data-cols={cols} style={{ "--project-cols": cols } as React.CSSProperties}>
         {layout.colIdx.map((idxs, c) => {
           const w = visibleWin[c];
           return (
-            <div className="feed-col" key={c}>
+            <div className="project-col" key={c}>
               {w.topPad > 0 && (
-                <div className="feed-window-pad" style={{ height: w.topPad }} aria-hidden="true" />
+                <div className="project-window-pad" style={{ height: w.topPad }} aria-hidden="true" />
               )}
               {idxs.slice(w.startIdx, w.endIdx).map((idx) => (
-                <FeedCardMemo
+                <ProjectCardMemo
                   key={cards[idx].repo}
                   card={cards[idx]}
                   liked={likedSet.has(cards[idx].repo)}
@@ -379,7 +394,7 @@ export function FeedVirtualList({
                 />
               ))}
               {w.bottomPad > 0 && (
-                <div className="feed-window-pad" style={{ height: w.bottomPad }} aria-hidden="true" />
+                <div className="project-window-pad" style={{ height: w.bottomPad }} aria-hidden="true" />
               )}
             </div>
           );

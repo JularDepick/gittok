@@ -11,12 +11,18 @@ export interface Provider {
   /** 该 provider 返回数据所使用的 provider 兼容格式。 */
   format: ProviderFormat;
   /** 原始列表数据(provider 兼容格式)。 */
-  getFeed(): Promise<unknown>;
-  getHeadFeed?(): Promise<unknown>;
+  getProjects(): Promise<unknown>;
+  getFeaturedProjects?(): Promise<unknown>;
+  /** 项目分片索引。 */
+  getProjectIndex?(): Promise<unknown>;
+  /** 指定页的项目分片。 */
+  getProjectPage?(page: number): Promise<unknown>;
+  /** 分类分片索引。 */
+  getCategoryIndex?(): Promise<unknown>;
+  /** 指定分类与页的项目分片。 */
+  getCategoryPage?(category: string, page: number): Promise<unknown>;
   /** 原始详情分片文本,404 时返回 null。 */
   getDetail(repo: string): Promise<string | null>;
-  /** 原始详情表文本。 */
-  getDetailCardTable(): Promise<string>;
 }
 
 /** 数据来源登记表条目:开发期声明一个可用 provider 及其兼容格式。 */

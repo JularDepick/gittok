@@ -1,6 +1,6 @@
 /* 信息流卡片组件(紧凑卡片,两列网格用)。 */
 import { memo } from "react";
-import type { FeedCard as Card } from "../../../data/model/feed.ts";
+import type { ProjectCard as Card } from "../../../data/model/project.ts";
 import { Heart, Star, TrendingUp } from "../../../shared/ui/icons.tsx";
 import { GithubAvatar } from "../../../shared/ui/GithubAvatar.tsx";
 import {
@@ -51,7 +51,7 @@ interface Props {
   onOpen: OpenCardHandler;
   channel?: string;
   onOpenCreator?: (owner: string) => void;
-  /** 标签槽位（八轮）：本档卡宽下**整行**放得下的 chip 数，由 `feedTagSlotsForCard` 反推后传下来。
+  /** 标签槽位（八轮）：本档卡宽下**整行**放得下的 chip 数，由 `tagSlotsForCard` 反推后传下来。
    *  为什么要有它：`.card-tags` 是 26px 定高 + overflow:hidden，chip 一旦换行就会被切出
    *  2px 残片（观感上就是「排版坏了」）。按槽位截断 + 余量折进 `+N` ⇒ 永不换行、且计数诚实。
    *  ⚠ 九轮订正：**`+N` 片本身也要占一个槽位**。八轮把槽位全给了标签、再额外补一片 `+N`
@@ -60,7 +60,7 @@ interface Props {
   tagSlots?: number;
 }
 
-function FeedCardComponent({
+function ProjectCardComponent({
   card,
   liked,
   ignored = false,
@@ -173,4 +173,4 @@ function FeedCardComponent({
   );
 }
 
-export const FeedCardMemo = memo(FeedCardComponent);
+export const ProjectCardMemo = memo(ProjectCardComponent);

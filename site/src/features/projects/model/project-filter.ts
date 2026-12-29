@@ -1,18 +1,18 @@
 /* 前端内容过滤:收藏永久保留、7 天内点踩过滤、看过超阈值过滤(硬保底 1000 张)。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import type { Collection, InteractionRecord } from "../../../data/model/user.ts";
 
 export function applyFilter(
-  cards: FeedCard[],
+  cards: ProjectCard[],
   seen: Record<string, number>,
   interactions: Record<string, InteractionRecord>,
   collections: Collection[],
-): FeedCard[] {
+): ProjectCard[] {
   const now = Date.now();
   const DAY_MS = 86_400_000;
   const bookmarkedRepos = new Set(collections.flatMap((c) => c.repos));
 
-  const filterFn = (maxSeenAgeDays: number): FeedCard[] => {
+  const filterFn = (maxSeenAgeDays: number): ProjectCard[] => {
     return cards.filter((card) => {
       // 收藏的项目永久保留
       if (bookmarkedRepos.has(card.repo)) return true;

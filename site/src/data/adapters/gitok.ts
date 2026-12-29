@@ -3,7 +3,8 @@
  * 将 gitok 格式数据归一化为前端展示模型,保留上游全部字段并补齐基础字段缺省值。
  */
 
-import type { FeedCard } from "../model/feed.ts";
+import type { ProjectCard } from "../model/project.ts";
+import type { CategoryIndex, ProjectIndex } from "../model/project-data.ts";
 import type { Provider } from "../providers/types.ts";
 import type { SiteAdapter } from "./types.ts";
 
@@ -12,13 +13,37 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** 单卡归一化:保留 gitok 格式全部字段,补齐基础字段缺省值。 */
-export function normalizeFeedCard(raw: unknown): FeedCard | null {
+export function normalizeProjectCard(raw: unknown): ProjectCard | null {
   if (!isRecord(raw)) return null;
   const repo = typeof raw.repo === "string" ? raw.repo : "";
   if (!repo) return null;
   const [owner = "", name = ""] = repo.split("/");
+  const { zone: rawZone, bigbros: _bigbros, ...rest } = raw;
+  const categoryLabel =
+    typeof raw.categoryLabel === "string" && raw.categoryLabel
+      ? raw.categoryLabel
+      : typeof rawZone === "string" && rawZone
+        ? rawZone
+        : undefined;
+  const category =
+    raw.category === "fun" || raw.category === "tool" || raw.category === "learning" || raw.category === "ai"
+      ? raw.category
+      : categoryLabel === "创意"
+        ? "fun"
+        : categoryLabel === "工具"
+          ? "tool"
+          : categoryLabel === "资源"
+            ? "learning"
+            : "ai";
+  const sourceRaw = typeof raw.source === "string" ? raw.source : "";
+  const source =
+    sourceRaw === "bigbro" || sourceRaw === "curated"
+      ? "curated"
+      : sourceRaw === "search" || sourceRaw === "tier"
+        ? sourceRaw
+        : "trending";
   return {
-    ...(raw as unknown as FeedCard),
+    ...(rest as unknown as ProjectCard),
     repo,
     owner: typeof raw.owner === "string" ? raw.owner : owner,
     name: typeof raw.name === "string" ? raw.name : name,
@@ -31,23 +56,30 @@ export function normalizeFeedCard(raw: unknown): FeedCard | null {
     language: typeof raw.language === "string" ? raw.language : "",
     topics: Array.isArray(raw.topics) ? (raw.topics as string[]) : [],
     aiDims: Array.isArray(raw.aiDims) ? (raw.aiDims as string[]) : [],
-    tags: Array.isArray(raw.tags) ? (raw.tags as FeedCard["tags"]) : [],
+    tags: Array.isArray(raw.tags) ? (raw.tags as ProjectCard["tags"]) : [],
     aiScore: typeof raw.aiScore === "number" ? raw.aiScore : 0,
-    source: raw.source === "bigbro" || raw.source === "search" ? raw.source : "trending",
+    source,
     url: typeof raw.url === "string" ? raw.url : `https://github.com/${repo}`,
     ts: typeof raw.ts === "string" ? raw.ts : "",
-    category: raw.category === "fun" || raw.category === "tool" || raw.category === "learning" ? raw.category : "ai",
+    category,
+    ...(categoryLabel ? { categoryLabel } : {}),
   };
 }
 
-export function normalizeFeed(raw: unknown): FeedCard[] {
+export function normalizeProjects(raw: unknown): ProjectCard[] {
   if (!Array.isArray(raw)) return [];
-  const out: FeedCard[] = [];
+  const out: ProjectCard[] = [];
   for (const item of raw) {
-    const card = normalizeFeedCard(item);
+    const card = normalizeProjectCard(item);
     if (card) out.push(card);
   }
   return out;
+}
+
+function projectsFromPayload(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload;
+  if (isRecord(payload) && Array.isArray(payload.projects)) return payload.projects;
+  return [];
 }
 
 /** 详情分片归一化为 {"detailCn": string|null} 文本。 */
@@ -61,41 +93,35 @@ function normalizeDetailShard(text: string): string | null {
   }
 }
 
-/** 详情表归一化为 repo -> detailCn 的 JSON 文本。 */
-function normalizeDetailTable(text: string): string {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (!isRecord(parsed)) return "{}";
-    const out: Record<string, string> = {};
-    for (const [repo, value] of Object.entries(parsed)) {
-      if (typeof value === "string") out[repo] = value;
-    }
-    return JSON.stringify(out);
-  } catch {
-    return "{}";
-  }
-}
-
 export function createGitokAdapter(provider: Provider): SiteAdapter {
   return {
-    async getFeed() {
-      return normalizeFeed(await provider.getFeed());
+    async getProjects() {
+      return normalizeProjects(await provider.getProjects());
     },
-    async getHeadFeed() {
-      if (!provider.getHeadFeed) return [];
-      try {
-        return normalizeFeed(await provider.getHeadFeed());
-      } catch {
-        return [];
-      }
+    async getFeaturedProjects() {
+      if (!provider.getFeaturedProjects) return [];
+      return normalizeProjects(projectsFromPayload(await provider.getFeaturedProjects()));
+    },
+    async getProjectIndex() {
+      if (!provider.getProjectIndex) throw new Error("provider 不支持项目索引");
+      return (await provider.getProjectIndex()) as ProjectIndex;
+    },
+    async getProjectPage(page: number) {
+      if (!provider.getProjectPage) return [];
+      return normalizeProjects(projectsFromPayload(await provider.getProjectPage(page)));
+    },
+    async getCategoryIndex() {
+      if (!provider.getCategoryIndex) throw new Error("provider 不支持分类索引");
+      return (await provider.getCategoryIndex()) as CategoryIndex;
+    },
+    async getCategoryPage(category: string, page: number) {
+      if (!provider.getCategoryPage) return [];
+      return normalizeProjects(projectsFromPayload(await provider.getCategoryPage(category, page)));
     },
     async getDetail(repo: string) {
       const text = await provider.getDetail(repo);
       if (text === null) return null;
       return normalizeDetailShard(text);
-    },
-    async getDetailCardTable() {
-      return normalizeDetailTable(await provider.getDetailCardTable());
     },
   };
 }

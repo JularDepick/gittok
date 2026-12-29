@@ -3,18 +3,18 @@
  */
 
 import type { ProviderEntry } from "./types.ts";
-import { createUpstreamPagesProvider, UPSTREAM_PAGES_ID } from "./upstream-pages.ts";
+import { createSiteDataProvider, SITE_DATA_PROVIDER_ID } from "./site-data.ts";
 
 export const PROVIDER_REGISTRY: readonly ProviderEntry[] = [
   {
-    id: UPSTREAM_PAGES_ID,
-    name: "上游 Pages 站点",
+    id: SITE_DATA_PROVIDER_ID,
+    name: "同站静态数据",
     format: "gitok",
-    create: () => createUpstreamPagesProvider(),
+    create: () => createSiteDataProvider(),
   },
 ];
 
-export const DEFAULT_PROVIDER_ID = UPSTREAM_PAGES_ID;
+export const DEFAULT_PROVIDER_ID = SITE_DATA_PROVIDER_ID;
 
 export function findProviderEntry(id: string): ProviderEntry {
   const entry = PROVIDER_REGISTRY.find((item) => item.id === id);

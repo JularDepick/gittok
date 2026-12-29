@@ -8,7 +8,7 @@
  *
  * 本模块给三件事（纯函数 + 确定性，无网络/无 IO）：
  *  1. `bagOf` / `jaccard`：词袋与相似度口径**与基线脚本完全同源**（不另造判据）。
- *  2. `similarityReport(cards, opts)`：触发条件判定（累计 ≥1000 卡或单 zone ≥50 卡，
+ *  2. `similarityReport(cards, opts)`：触发条件判定（累计 ≥1000 卡或单 categoryLabel ≥50 卡，
  *     栗子 09-12 定稿）+ 直方图 + 超阈值占比——「滚动相似度监控」的可执行形态。
  *  3. `dedupPenalty(cards, opts)`：近重复对**降权而非丢弃**（策展流理念：无排除只降权），
  *     弱的那个乘 1-penalty；返回同序新数组，调用方决定是否参与排序。
@@ -39,9 +39,9 @@ export function jaccard(a: Set<string>, b: Set<string>): number {
   return inter / (a.size + b.size - inter);
 }
 
-/** 触发条件（栗子 09-12 定稿）：累计 ≥1000 卡 或 单 zone ≥50 卡 */
+/** 触发条件（栗子 09-12 定稿）：累计 ≥1000 卡 或 单 categoryLabel ≥50 卡 */
 export const GSIM_TRIGGER_TOTAL = 1000;
-export const GSIM_TRIGGER_ZONE = 50;
+export const GSIM_TRIGGER_CATEGORY_LABEL = 50;
 export const GSIM_DEFAULT_THRESHOLD = 0.35;
 
 export interface GsimOptions {
@@ -73,20 +73,20 @@ export interface GsimReport {
 }
 
 /** 是否满足触发条件（滚动监控的「该看一看了」门） */
-export function shouldRunGsim(cards: Array<{ zone?: string; category?: string }>): {
+export function shouldRunGsim(cards: Array<{ categoryLabel?: string; category?: string }>): {
   triggered: boolean;
   reasons: string[];
 } {
   const reasons: string[] = [];
   if (cards.length >= GSIM_TRIGGER_TOTAL) reasons.push(`累计卡数 ${cards.length} ≥ ${GSIM_TRIGGER_TOTAL}`);
-  const byZone = new Map<string, number>();
+  const byCategoryLabel = new Map<string, number>();
   for (const c of cards) {
-    const z = c.zone ?? c.category;
+    const z = c.categoryLabel ?? c.category;
     if (!z) continue;
-    byZone.set(z, (byZone.get(z) ?? 0) + 1);
+    byCategoryLabel.set(z, (byCategoryLabel.get(z) ?? 0) + 1);
   }
-  for (const [z, n] of byZone) {
-    if (n >= GSIM_TRIGGER_ZONE) reasons.push(`单 zone「${z}」${n} 卡 ≥ ${GSIM_TRIGGER_ZONE}`);
+  for (const [z, n] of byCategoryLabel) {
+    if (n >= GSIM_TRIGGER_CATEGORY_LABEL) reasons.push(`单 categoryLabel「${z}」${n} 卡 ≥ ${GSIM_TRIGGER_CATEGORY_LABEL}`);
   }
   return { triggered: reasons.length > 0, reasons };
 }
@@ -102,7 +102,7 @@ function sampleDeterministic<T>(items: T[], size: number): T[] {
 export interface GsimCard {
   /** 卡唯一键（近重复判定以它锚定「弱的那张」） */
   repo: string;
-  zone?: string;
+  categoryLabel?: string;
   category?: string;
   detailCn?: string;
   summaryCn?: string;

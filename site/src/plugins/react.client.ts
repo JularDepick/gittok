@@ -4,6 +4,6 @@ import { mountApp } from "../app/main.tsx";
 export default defineNuxtPlugin((nuxtApp) => {
   nuxtApp.hook("app:mounted", () => {
     const root = document.getElementById("root");
-    if (root) mountApp(root);
+    if (root) void mountApp(root);
   });
 });

@@ -2,7 +2,7 @@
  * 频道策略的**唯一定义源**（容量 / 配额 / 价值函数），前后端共用。
  *
  * 为什么单独成文件（2026-09-14 晚，栗子 L8 硬伤）：
- *  v2.2 把频道逻辑写了两份——后端 `src/feed/channels.ts`（只有测试在跑）与前端
+ *  v2.2 把频道逻辑写了两份——后端上游 `channels.ts`（只有测试在跑）与前端
  *  `web/src/App.tsx`（真正上线的那份），且两边各自硬编码 `limit = 60`
  *  （前端 getSectionCards 的 hot/daily/fun/following 四处 + 后端三个函数默认值）。
  *  结果：热门池 418 张只展示 60（14.4%）、乐趣池 940 张只展示 60（6.4%）、
@@ -37,19 +37,19 @@ export const CHANNEL_CAP = Number.POSITIVE_INFINITY;
 export const RECOMMEND_PAGE_SIZE = 60;
 
 // ---------------------------------------------------------------------------
-// 分区工具（zone 词表唯一定义源在 taxonomy.ts）
+// 分区工具（categoryLabel 词表唯一定义源在 taxonomy.ts）
 // ---------------------------------------------------------------------------
 
-import { ZONES, CATEGORY_TO_ZONE } from "./taxonomy.ts";
+import { CATEGORY_LABELS, CATEGORY_TO_LABEL } from "./taxonomy.ts";
 
 /**
- * 频道函数消费的最小字段集。**故意不写索引签名**——写了之后接口类型（如 web 的 FeedCard）
+ * 频道函数消费的最小字段集。**故意不写索引签名**——写了之后接口类型（如 web 的 ProjectCard）
  * 反而不满足约束（TS 只给类型别名隐式索引签名）；不写则两端的卡类型都能直接传进来。
  */
 export interface ChannelCard {
   repo: string;
   owner?: string;
-  zone?: string;
+  categoryLabel?: string;
   /** 旧分区回退（ai/fun/tool/learning） */
   category?: string;
   funScore?: number;
@@ -61,12 +61,12 @@ export interface ChannelCard {
   ts?: string;
 }
 
-export const ALL_ZONES: string[] = [...ZONES];
+export const ALL_CATEGORY_LABELS: string[] = [...CATEGORY_LABELS];
 
-/** zone 解析：优先 LLM 输出 zone，回退旧 category 映射；无 = null（不参与配额统计）。 */
-export function zoneOf(card: ChannelCard): string | null {
-  if (card.zone && (ZONES as readonly string[]).includes(card.zone)) return card.zone;
-  const mapped = CATEGORY_TO_ZONE[card.category ?? ""];
+/** categoryLabel 解析：优先 LLM 输出 categoryLabel，回退旧 category 映射；无 = null（不参与配额统计）。 */
+export function categoryLabelOf(card: ChannelCard): string | null {
+  if (card.categoryLabel && (CATEGORY_LABELS as readonly string[]).includes(card.categoryLabel)) return card.categoryLabel;
+  const mapped = CATEGORY_TO_LABEL[card.category ?? ""];
   return mapped ?? null;
 }
 
@@ -374,7 +374,7 @@ export interface ChannelOptions {
 export function hotChannel<T extends ChannelCard>(cards: T[], opts: ChannelOptions = {}): T[] {
   const pool = cards.filter((c) => (c.starGrowth ?? 0) > 0);
   pool.sort((a, b) => hotMomentum(b) - hotMomentum(a) || (b.stars ?? 0) - (a.stars ?? 0));
-  const out = interleaveByCap(pool, (c) => zoneOf(c), aiCapCaps(pool));
+  const out = interleaveByCap(pool, (c) => categoryLabelOf(c), aiCapCaps(pool));
   return capTo(out, opts.limit);
 }
 
@@ -389,7 +389,7 @@ export function dailyChannel<T extends ChannelCard>(cards: T[], opts: ChannelOpt
   const rest = cards
     .filter((c) => !isTodayNew(c, now) && (c.heatScore ?? 0) > 0)
     .sort((a, b) => (b.heatScore ?? 0) * seenPenalty(b) - (a.heatScore ?? 0) * seenPenalty(a));
-  const restQuota = interleaveByCap(rest, (c) => zoneOf(c), aiCapCaps(rest));
+  const restQuota = interleaveByCap(rest, (c) => categoryLabelOf(c), aiCapCaps(rest));
   // 段 1 在前（当日新入库天然分散，无需配额），段 2 接在后面；容量放开 = 两段都全给
   return capTo([...newToday, ...restQuota], limit);
 }
@@ -414,8 +414,8 @@ export function followingChannel<T extends ChannelCard>(cards: T[], opts: Channe
  */
 export function funChannel<T extends ChannelCard>(cards: T[], opts: ChannelOptions = {}): T[] {
   const pool = cards.filter((c) => (c.funScore ?? 0) > 0).sort((a, b) => funScoreOf(b) - funScoreOf(a));
-  const zoned = interleaveByCap(pool, (c) => zoneOf(c) ?? "工具", funCaps(pool));
-  const diversified = interleaveByCountCap(zoned, (c) => domainKeyOfCard(c), {
+  const categorized = interleaveByCap(pool, (c) => categoryLabelOf(c) ?? "工具", funCaps(pool));
+  const diversified = interleaveByCountCap(categorized, (c) => domainKeyOfCard(c), {
     minPerKey: FUN_DOMAIN_MIN_PER_KEY,
     ratio: FUN_DOMAIN_RATIO,
   });
@@ -434,11 +434,11 @@ function domainKeyOfCard(c: ChannelCard): string | null {
 /** 分区 tab（AI/资源/工具/创意）：按 aiScore 策展排序，同分看涨星势头。容量同样无限。 */
 export function categoryChannel<T extends ChannelCard>(
   cards: T[],
-  zone: string,
+  categoryLabel: string,
   opts: ChannelOptions = {},
 ): T[] {
   const out = cards
-    .filter((c) => zoneOf(c) === zone)
+    .filter((c) => categoryLabelOf(c) === categoryLabel)
     .sort((a, b) => (b.aiScore ?? 0.5) - (a.aiScore ?? 0.5) || (b.starGrowth ?? 0) - (a.starGrowth ?? 0));
   return capTo(out, opts.limit);
 }
@@ -451,7 +451,7 @@ export function categoryChannel<T extends ChannelCard>(
 export function channelPoolSize(
   sectionKey: string,
   cards: ChannelCard[],
-  opts: { zone?: string; now?: Date; followingOwners?: ReadonlySet<string> } = {},
+  opts: { categoryLabel?: string; now?: Date; followingOwners?: ReadonlySet<string> } = {},
 ): number {
   const now = opts.now ?? new Date();
   switch (sectionKey) {
@@ -466,7 +466,7 @@ export function channelPoolSize(
         ? cards.filter((c) => opts.followingOwners!.has(c.owner ?? "")).length
         : cards.length;
     default:
-      return opts.zone ? cards.filter((c) => zoneOf(c) === opts.zone).length : cards.length;
+      return opts.categoryLabel ? cards.filter((c) => categoryLabelOf(c) === opts.categoryLabel).length : cards.length;
   }
 }
 

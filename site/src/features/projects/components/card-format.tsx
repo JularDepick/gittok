@@ -1,5 +1,5 @@
 /* 卡片展示格式化:徽章映射、来源徽章、数字/时间/文案清洗与语言色。 */
-import type { FeedCard as Card } from "../../../data/model/feed.ts";
+import type { ProjectCard as Card } from "../../../data/model/project.ts";
 import {
   BookOpen,
   Bookmark,
@@ -29,21 +29,22 @@ export const BADGE_LABELS: Record<string, string> = {
   daily: "每日",
   rising: "新星",
   ai: "AI",
-  fun: "兴趣",
+  fun: "创意",
   tool: "工具",
-  learning: "学习",
+  learning: "资源",
 };
 
-/* 数据来源徽章(source → 图标 + 文字)。bigbro 语义已退役,仅保留中性展示文案「收录」。 */
+/* 数据来源徽章(source → 图标 + 文字)。curated 表示收录来源。 */
 export const SOURCE_ICONS: Record<string, LucideIcon> = {
   trending: Flame,
-  bigbro: Bookmark,
+  curated: Bookmark,
   search: Search,
+  tier: BookOpen,
 };
 
 export const SOURCE_LABELS: Record<string, string> = {
   trending: "热门",
-  bigbro: "收录",
+  curated: "收录",
   search: "搜索",
   tier: "全量",
 };

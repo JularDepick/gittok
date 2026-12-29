@@ -1,5 +1,5 @@
 /* 信息流分区:频道取卡路由、配额复检、推荐包装与全部分区组装。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import type { Collection, InteractionRecord, Preferences } from "../../../data/model/user.ts";
 import {
   aiCapCaps,
@@ -10,36 +10,36 @@ import {
   funChannel,
   hotChannel,
   interleaveByCap,
-  zoneOf as zoneOfPolicy,
+  categoryLabelOf as categoryLabelOfPolicy,
 } from "./channel-policy.ts";
 import { applyFeedbackToFun } from "./feedback-score.ts";
-import { ALL_SECTIONS, categoryOfKey, sectionZoneOf, type SectionDef } from "./channel-axes.ts";
+import { CATEGORY_SECTIONS, DYNAMIC_SECTIONS, categoryOfKey, sectionCategoryLabelOf, categoryLabelForCategory, type SectionDef } from "./channel-axes.ts";
 import { buildRecommended as buildRecommendedBaseline, seenPenaltyOf } from "./recommend-baseline.ts";
-import { applyFilter } from "./feed-filter.ts";
-import { applyJitter } from "./feed-order.ts";
+import { applyFilter } from "./project-filter.ts";
+import { applyJitter } from "./project-order.ts";
 
-export interface FeedSection extends SectionDef {
-  cards: FeedCard[];
+export interface ChannelSection extends SectionDef {
+  cards: ProjectCard[];
 }
 
-/** 卡的内容分区（服务端 zone 中文四区；回退旧 category 映射；唯一实现在 channel-policy） */
-const zoneOfCard = zoneOfPolicy;
+/** 卡的内容分区（服务端 categoryLabel 中文四区；回退旧 category 映射；唯一实现在 channel-policy） */
+const categoryLabelOfCard = categoryLabelOfPolicy;
 
 /**
- * 频道取卡：**全部委托给 src/feed/channel-policy.ts**（容量/配额/价值函数的唯一实现）。
+ * 频道取卡：**全部委托给上游 channel-policy.ts**（容量/配额/价值函数的唯一实现）。
  * 本函数只剩「频道 key → 该用哪个价值函数」这一层路由 + 会话洗牌后的配额复检。
  *
  * v2.2 的四处硬编码 `60` 在这里被删除：频道容量 = CHANNEL_CAP（无限，栗子 2026-09-14 拍板），
  * 每批只决定「一次渲染多少张」（CHANNEL_PAGE_SIZE），由虚拟列表负责。
  */
 export function getSectionCards(
-  cards: FeedCard[],
+  cards: ProjectCard[],
   sectionKey: string,
   followingSet: ReadonlySet<string> = new Set(),
   seen: Record<string, number> = {},
   now = Date.now(),
   interactions: Record<string, InteractionRecord> = {},
-): FeedCard[] {
+): ProjectCard[] {
   switch (sectionKey) {
     case "hot":
       // 热门（大众验证）：动量分降序 + AI ≤30% 前缀配额；容量无限
@@ -56,24 +56,24 @@ export function getSectionCards(
       // 关注（关系视图）：repo 发布时间降序，不掺降权、不掺配额（关系流=全量看到）
       return followingChannel(cards.filter((c) => followingSet.has(c.owner)));
     default: {
-      // 分区 tab（cat:xxx）：按 zone 取该区全部卡，按 aiScore 策展排序；容量无限
-      // 数据侧双兼容：有 zone 按四区判（新卡），只有旧 category 的按 category 判（存量卡）。
+      // 分区 tab（cat:xxx）：按 categoryLabel 取该区全部卡，按 aiScore 策展排序；容量无限
+      // 数据侧双兼容：有 categoryLabel 按四区判（新卡），只有旧 category 的按 category 判（存量卡）。
       const cat = categoryOfKey(sectionKey);
-      const zone = sectionZoneOf(sectionKey);
-      const pool = cards.filter((c) => (c.zone ? zoneOfCard(c) === (zone ?? "") : c.category === cat));
-      return categoryChannel(pool, zone ?? "");
+      const categoryLabel = sectionCategoryLabelOf(sectionKey);
+      const pool = cards.filter((c) => (c.categoryLabel ? categoryLabelOfCard(c) === (categoryLabel ?? "") : c.category === cat));
+      return categoryChannel(pool, categoryLabel ?? "");
     }
   }
 }
 
 /** 洗牌后复检配额：applyJitter 按位次打分会把配额压到队尾的卡重新抖回前排，
  *  所以洗牌完再跑一次前缀配额，保证「任意前缀都满足配额」这条性质不被洗牌破坏。 */
-export function recapped(cards: FeedCard[], sectionKey: string): FeedCard[] {
+export function recapped(cards: ProjectCard[], sectionKey: string): ProjectCard[] {
   if (sectionKey === "fun") {
-    return interleaveByCap<FeedCard>(cards, (c) => zoneOfCard(c) ?? "工具", funCaps([]));
+    return interleaveByCap<ProjectCard>(cards, (c) => categoryLabelOfCard(c) ?? "工具", funCaps([]));
   }
   if (sectionKey === "hot" || sectionKey === "daily") {
-    return interleaveByCap<FeedCard>(cards, (c) => zoneOfCard(c), aiCapCaps([]));
+    return interleaveByCap<ProjectCard>(cards, (c) => categoryLabelOfCard(c), aiCapCaps([]));
   }
   return cards;
 }
@@ -85,21 +85,21 @@ export function recapped(cards: FeedCard[], sectionKey: string): FeedCard[] {
 // ---------------------------------------------------------------------------
 
 export function buildRecommended(
-  cards: FeedCard[],
+  cards: ProjectCard[],
   preferences: Preferences,
   seen: Record<string, number>,
   interactions: Record<string, InteractionRecord>,
   followingSet: ReadonlySet<string> = new Set(),
   now: number = Date.now(),
-): FeedCard[] {
+): ProjectCard[] {
   return buildRecommendedBaseline(cards, preferences, seen, interactions, followingSet, now);
 }
 
-export interface BuildFeedSectionsInput {
-  visibleCards: FeedCard[];
-  headCards: FeedCard[] | null;
-  cards: FeedCard[];
-  frozenRec: FeedCard[] | null;
+export interface BuildChannelSectionsInput {
+  visibleCards: ProjectCard[];
+  featuredProjects: ProjectCard[] | null;
+  cards: ProjectCard[];
+  frozenOrder: ProjectCard[] | null;
   preferences: Preferences;
   seen: Record<string, number>;
   interactions: Record<string, InteractionRecord>;
@@ -110,11 +110,11 @@ export interface BuildFeedSectionsInput {
 }
 
 /* 全部分区组装:推荐=个性化生成,每日/关注直出,其余频道先按语义排序再套会话洗牌与配额复检。 */
-export function buildFeedSections({
+export function buildChannelSections({
   visibleCards,
-  headCards,
+  featuredProjects,
   cards,
-  frozenRec,
+  frozenOrder,
   preferences,
   seen,
   interactions,
@@ -122,22 +122,33 @@ export function buildFeedSections({
   collections,
   seed,
   now,
-}: BuildFeedSectionsInput): FeedSection[] {
-  const headOnly =
-    headCards !== null && cards.length === 0
+}: BuildChannelSectionsInput): ChannelSection[] {
+  const featuredOnly =
+    featuredProjects !== null && cards.length === 0
       ? applyFilter(
-          headCards.filter((c) => c.reasonCn && c.reasonCn.length > 0),
+          featuredProjects.filter((c) => c.reasonCn && c.reasonCn.length > 0),
           seen,
           interactions,
           collections,
         )
       : null;
-  return ALL_SECTIONS.map((s) => ({
+  const dataCards = cards.length > 0 ? cards : featuredProjects ?? [];
+  const presentCategoryLabels = new Set<string>();
+  for (const card of dataCards) {
+    const categoryLabel = card.categoryLabel ?? (card.category ? categoryLabelForCategory(card.category) : null);
+    if (categoryLabel) presentCategoryLabels.add(categoryLabel);
+  }
+  const categoryDefs = CATEGORY_SECTIONS.filter((section) => {
+    const categoryLabel = sectionCategoryLabelOf(section.key);
+    return categoryLabel !== null && presentCategoryLabels.has(categoryLabel);
+  });
+  const sectionDefs = [...DYNAMIC_SECTIONS, ...categoryDefs];
+  return sectionDefs.map((s) => ({
     ...s,
     cards:
       s.key === "recommended"
-        ? (frozenRec ??
-          headOnly ??
+        ? (frozenOrder ??
+          featuredOnly ??
           applyJitter(
             buildRecommended(visibleCards, preferences, seen, interactions, followingSet),
             seed,

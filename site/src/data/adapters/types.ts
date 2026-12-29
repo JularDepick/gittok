@@ -3,11 +3,15 @@
  * 展示层只依赖本接口。
  */
 
-import type { FeedCard } from "../model/feed.ts";
+import type { ProjectCard } from "../model/project.ts";
+import type { CategoryIndex, ProjectIndex } from "../model/project-data.ts";
 
 export interface SiteAdapter {
-  getFeed(): Promise<FeedCard[]>;
-  getHeadFeed?(): Promise<FeedCard[]>;
+  getProjects(): Promise<ProjectCard[]>;
+  getFeaturedProjects?(): Promise<ProjectCard[]>;
+  getProjectIndex?(): Promise<ProjectIndex>;
+  getProjectPage?(page: number): Promise<ProjectCard[]>;
+  getCategoryIndex?(): Promise<CategoryIndex>;
+  getCategoryPage?(category: string, page: number): Promise<ProjectCard[]>;
   getDetail(repo: string): Promise<string | null>;
-  getDetailCardTable(): Promise<string>;
 }

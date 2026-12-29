@@ -1,5 +1,5 @@
 /* 会话内洗牌与新鲜度降权(与构建期头片共用同一份已读系数)。 */
-import type { FeedCard } from "../../../data/model/feed.ts";
+import type { ProjectCard } from "../../../data/model/project.ts";
 import { seenPenaltyOf as seenPenaltyBaseline } from "./recommend-baseline.ts";
 
 /** 确定性抖动：hash(repo+seed) → [0,1)，同会话内稳定、跨会话不同 */
@@ -22,12 +22,12 @@ export function jitterRank(repo: string, seed: number): number {
  * 每日频道（热度语义）与关注频道（动态时间序）不走抖动，每日单乘降权。
  */
 export function applyJitter(
-  cards: FeedCard[],
+  cards: ProjectCard[],
   seed: number,
   seen: Record<string, number>,
   now: number,
   strength = 0.18,
-): FeedCard[] {
+): ProjectCard[] {
   const n = cards.length;
   if (n <= 1) return cards;
   return cards

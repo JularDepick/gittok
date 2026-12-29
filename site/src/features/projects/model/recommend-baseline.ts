@@ -12,15 +12,15 @@
 
 import { diversifyRank } from "./similarity.ts";
 import { pagedQuotaMerge, RECOMMEND_PAGE_SIZE } from "./channel-policy.ts";
-import { categoryOfZone } from "./channel-axes.ts";
+import { categoryOfLabel } from "./channel-axes.ts";
 import { keepForRecommend } from "./copy-gate.ts";
 
-/** 排序所需的最小结构面（FeedCard 满足；不整卡搬运类型，避免 types.ts 反向依赖）。
- *  zone 与 GsimCard/ChannelCard 同型（string | undefined，不带 null——数据侧 zone 缺失即 undefined）。 */
+/** 排序所需的最小结构面（ProjectCard 满足；不整卡搬运类型，避免 types.ts 反向依赖）。
+ *  categoryLabel 与 GsimCard/ChannelCard 同型（string | undefined，不带 null——数据侧 categoryLabel 缺失即 undefined）。 */
 export interface RecommendCoreCard {
   repo: string;
   owner?: string;
-  zone?: string;
+  categoryLabel?: string;
   category?: string;
   aiScore?: number;
   starGrowth?: number;
@@ -59,7 +59,7 @@ export function multiFactorScore(c: RecommendCoreCard, now: number): number {
 
 export function buildRecommended<T extends RecommendCoreCard>(
   cards: T[],
-  preferences: { preferredZone?: string | null },
+  preferences: { preferredCategory?: string | null },
   seen: Readonly<Record<string, number>>,
   interactions: Readonly<Record<string, { type?: string; ts: number }>>,
   followingSet: ReadonlySet<string> = new Set(),
@@ -84,20 +84,20 @@ export function buildRecommended<T extends RecommendCoreCard>(
     return base + micro + followBoost;
   };
 
-  // 按前端分区键分组（zone 优先，回退 category）
+  // 按前端分区键分组（categoryLabel 优先，回退 category）
   const byCat = new Map<string, T[]>();
   for (const c of pool) {
     // 归到存量 category 键（配额表按 category 建索引）：
-    // 新卡有 zone → 用 zone→category 转换；存量卡只有 category → 直接用。
-    const key = c.zone ? (categoryOfZone(c.zone) ?? c.category ?? "tool") : c.category || "tool";
+    // 新卡有 categoryLabel → 用 categoryLabel→category 转换；存量卡只有 category → 直接用。
+    const key = c.categoryLabel ? (categoryOfLabel(c.categoryLabel) ?? c.category ?? "tool") : c.category || "tool";
     if (!byCat.has(key)) byCat.set(key, []);
     byCat.get(key)!.push(c);
   }
 
-  // L3 显式偏好配额：preferredZone 驱动（默认 2:3；选区上调 50%）。
+  // L3 显式偏好配额：preferredCategory 驱动（默认 2:3；选区上调 50%）。
   // 存量兼容：老版本把 category 值（fun/learning…）存进过同一个字段 → 两种写法都译成 category 再查表。
-  const prefCat = preferences.preferredZone
-    ? (categoryOfZone(preferences.preferredZone) ?? preferences.preferredZone)
+  const prefCat = preferences.preferredCategory
+    ? (categoryOfLabel(preferences.preferredCategory) ?? preferences.preferredCategory)
     : null;
   const quota = prefCat ? (PREF_QUOTA[prefCat] ?? DEFAULT_QUOTA) : DEFAULT_QUOTA;
   // 容量无限（栗子 2026-09-14）：席位模型改成**分页配额合并**——每页按偏好配比分配席位，

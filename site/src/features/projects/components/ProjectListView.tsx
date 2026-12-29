@@ -8,55 +8,65 @@ import {
   Inbox,
   Wrench,
 } from "../../../shared/ui/icons.tsx";
-import { zoneForCategory } from "../model/channel-axes.ts";
-import type { FeedSection } from "../model/feed-sections.ts";
-import type { OpenCardHandler } from "./FeedCard.tsx";
+import { categoryLabelForCategory } from "../model/channel-axes.ts";
+import type { ChannelSection } from "../model/channel-sections.ts";
+import type { OpenCardHandler } from "./ProjectCard.tsx";
 import { ChannelNav } from "./ChannelNav.tsx";
-import { FeedVirtualList } from "./FeedVirtualList.tsx";
+import { VirtualProjectList } from "./VirtualProjectList.tsx";
 import { SectionIcon } from "./SectionIcon.tsx";
 
-interface FeedViewProps {
-  sections: FeedSection[];
-  activeSection: FeedSection | null;
-  feedChannel: string;
+interface ProjectListViewProps {
+  sections: ChannelSection[];
+  activeSection: ChannelSection | null;
+  activeChannel: string;
   loading: boolean;
   error: string | null;
-  coldHeadOnly: boolean;
+  featuredOnly: boolean;
   showPrefPrompt: boolean;
   channelEnter: boolean;
   likedSet: ReadonlySet<string>;
   dislikedSet: ReadonlySet<string>;
   onPickChannel: (key: string) => void;
-  onPickPreferredZone: (zone: string | null) => void;
+  onPickPreferredCategory: (categoryLabel: string | null) => void;
+  onRequestMore: () => void;
+  loadingMore: boolean;
+  allLoaded: boolean;
+  channelLoading: boolean;
+  totalCount: number;
   onOpenDetail: OpenCardHandler;
   onOpenCreator: (owner: string) => void;
   onExpose: (repos: string[]) => void;
 }
 
-export function FeedView({
+export function ProjectListView({
   sections,
   activeSection,
-  feedChannel,
+  activeChannel,
   loading,
   error,
-  coldHeadOnly,
+  featuredOnly,
   showPrefPrompt,
   channelEnter,
   likedSet,
   dislikedSet,
   onPickChannel,
-  onPickPreferredZone,
+  onPickPreferredCategory,
+  onRequestMore,
+  loadingMore,
+  allLoaded,
+  channelLoading,
+  totalCount,
   onOpenDetail,
   onOpenCreator,
   onExpose,
-}: FeedViewProps) {
+}: ProjectListViewProps) {
   return (
-                  <div className="feed-layout">
+                  <div className="project-layout">
                     {/* 左侧边栏：目的地导航（发现组 + 分类组；移动端移入抽屉，桌面保持现状） */}
                     <aside className="sidebar">
-                      <ChannelNav sections={sections} activeKey={feedChannel} onPick={onPickChannel} />
+                      <ChannelNav sections={sections} activeKey={activeChannel} onPick={onPickChannel} />
                     </aside>
-                    <div className="feed-content">
+                    <div className="project-content">
                       {loading && (
                         <div className="status">
                           <div className="spinner" />
@@ -81,50 +91,55 @@ export function FeedView({
                       )}
                       {!loading && !error && sections.length > 0 && (
                         <>
-                          {showPrefPrompt && feedChannel === "recommended" && (
+                          {showPrefPrompt && activeChannel === "recommended" && (
                             <div className="pref-prompt">
                               <p className="pref-title">
                                 想让推荐更懂你？选一个更想看的类别（随时可在设置里改）
                               </p>
                               <div className="pref-options">
-                                <button onClick={() => onPickPreferredZone(zoneForCategory("ai"))}>
+                                <button onClick={() => onPickPreferredCategory(categoryLabelForCategory("ai"))}>
                                   <Bot size={16} /> AI
                                 </button>
-                                <button onClick={() => onPickPreferredZone(zoneForCategory("fun"))}>
+                                <button onClick={() => onPickPreferredCategory(categoryLabelForCategory("fun"))}>
                                   <Gamepad2 size={16} /> 创意
                                 </button>
-                                <button onClick={() => onPickPreferredZone(zoneForCategory("tool"))}>
+                                <button onClick={() => onPickPreferredCategory(categoryLabelForCategory("tool"))}>
                                   <Wrench size={16} /> 工具
                                 </button>
-                                <button onClick={() => onPickPreferredZone(zoneForCategory("learning"))}>
+                                <button onClick={() => onPickPreferredCategory(categoryLabelForCategory("learning"))}>
                                   <BookOpen size={16} /> 资源
                                 </button>
                               </div>
-                              <button className="pref-skip" onClick={() => onPickPreferredZone(null)}>
+                              <button className="pref-skip" onClick={() => onPickPreferredCategory(null)}>
                                 先随便看看
                               </button>
                             </div>
                           )}
-                          {feedChannel === "following" && !activeSection && (
+                          {activeChannel === "following" && !activeSection && (
                             <div className="status">
                               <p>
                                 <Heart size={16} className="icon" />
                                 还没有关注任何人
                               </p>
                               <p className="hint">
-                                去项目卡片上点创作者名即可关注；关注保存在这台浏览器，TA 的项目和 TA star
-                                过的库内项目会出现在关注频道
+                                去项目卡片上点创作者名即可关注；关注保存在这台浏览器，TA 的项目会出现在关注频道
                               </p>
                             </div>
                           )}
                           {/* 冻结式头片冷窗：切到尚无数据的频道 = 加载态（不渲染残缺序） */}
-                          {coldHeadOnly && !activeSection && (
+                          {channelLoading && (
+                            <div className="status">
+                              <div className="spinner" />
+                              <p>正在加载分类项目…</p>
+                            </div>
+                          )}
+                          {featuredOnly && !activeSection && !channelLoading && (
                             <div className="status">
                               <div className="spinner" />
                               <p>正在加载好项目…</p>
                             </div>
                           )}
-                          {activeSection && (
+                              {activeSection && !channelLoading && (
                             <>
                               {/* 频道头：**每个频道都显示**（含推荐）。张数 = 这个频道里真实可看的张数
                             （池子长度），不是本批渲染数——栗子 2026-09-14：「现在都写 60 张会让
@@ -135,19 +150,20 @@ export function FeedView({
                                 </span>
                                 <span className="ch-title">{activeSection.title}</span>
                                 <span className="ch-count">
-                                  共 {activeSection.cards.length} 张 · {activeSection.desc}
+                                  共 {totalCount} 张 · {activeSection.desc}
                                 </span>
                               </div>
-                              <FeedVirtualList
+                              <VirtualProjectList
                                 cards={activeSection.cards}
                                 likedSet={likedSet}
                                 dislikedSet={dislikedSet}
                                 onOpen={onOpenDetail}
-                                channel={feedChannel}
+                                channel={activeChannel}
                                 onOpenCreator={onOpenCreator}
                                 entering={channelEnter}
                                 onExpose={onExpose}
-                                onEndHint={`已加载全部 ${activeSection.cards.length} 个项目`}
+                                onNearEnd={onRequestMore}
+                                onEndHint={allLoaded ? `已加载全部 ${totalCount} 个项目` : loadingMore ? "正在加载更多…" : "继续滚动加载更多"}
                               />
                             </>
                           )}

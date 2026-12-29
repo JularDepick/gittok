@@ -10,7 +10,7 @@ import type { SiteAdapter } from "./types.ts";
 
 export type { SiteAdapter } from "./types.ts";
 export type { Provider, ProviderEntry, ProviderFormat } from "../providers/types.ts";
-export { createGitokAdapter, normalizeFeed, normalizeFeedCard } from "./gitok.ts";
+export { createGitokAdapter, normalizeProjects, normalizeProjectCard } from "./gitok.ts";
 
 export function createAdapterForProvider(entry: ProviderEntry): SiteAdapter {
   switch (entry.format) {

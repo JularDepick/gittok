@@ -2,9 +2,9 @@
 
 # gittok
 
-[![Version](https://img.shields.io/badge/Version-0.1.0-green)](https://github.com/JularDepick/gittok)
-[![Copyright](https://img.shields.io/badge/Copyright-JularDepick-0066AA)](./COPYRIGHT)
-[![License](https://img.shields.io/badge/License-Apache--2.0-yellow)](./LICENSE)
+[![Version](https://img.shields.io/badge/Version-0.1.0-green?style=flat-square)](https://github.com/JularDepick/gittok)
+[![Copyright](https://img.shields.io/badge/Copyright-JularDepick-0066AA?style=flat-square)](./COPYRIGHT)
+[![License](https://img.shields.io/badge/License-Apache--2.0-yellow?style=flat-square)](./LICENSE)
 
 ![](./repo-assets/images/repository-open-graph.png)
 
